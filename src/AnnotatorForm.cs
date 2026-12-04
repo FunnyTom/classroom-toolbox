@@ -88,7 +88,7 @@ namespace ClassPicker
         internal readonly int[] Widths = { 4, 7, 11 };
 
         private int _colorIndex;
-        private int _widthIndex = 1;
+        private int _widthIndex = 0;      // 默认最细（4px）；用户选过就记住上次那一档
 
         /// <summary>橡皮擦模式（5.6.0）：正擦整条笔画 / 区域擦除（方块走过哪里擦哪里）。</summary>
         internal enum EraseMode { None = 0, Stroke = 1, Region = 2 }
@@ -418,6 +418,9 @@ namespace ClassPicker
             _widthIndex = i;
             SetPen();                      // 粗细是画笔的属性，选它同样回画笔
             _bar.Invalidate();
+
+            // 记住这一档：下次进批注还用同一支，不用每次重新点
+            try { if (App.Instance != null) App.Instance.RememberInkWidth(i); } catch { }
         }
 
         internal void SetErase(bool on)
@@ -4406,7 +4409,7 @@ namespace ClassPicker
                         g.FillPath(b, p);
                 }
 
-                int d = S(8 + _host.Widths[i] * 2);
+                int d = S(Math.Min(r.Width - S(8), 8 + _host.Widths[i] * 2));
                 var dot = new Rectangle(r.X + (r.Width - d) / 2, r.Y + (r.Height - d) / 2, d, d);
                 using (var b = new SolidBrush(on ? Color.FromArgb(A(255), 26, 28, 38) : Color.FromArgb(A(210), 214, 220, 232)))
                     g.FillEllipse(b, dot);
