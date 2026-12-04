@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FunnyTom/classroom-toolbox/releases"><img alt="最新版本" src="https://img.shields.io/badge/version-5.10.9-5b5be0"></a>
+  <a href="https://github.com/FunnyTom/classroom-toolbox/releases"><img alt="最新版本" src="https://img.shields.io/badge/version-5.10.10-5b5be0"></a>
   <img alt="平台" src="https://img.shields.io/badge/platform-Windows%207%2B-4f46e5">
   <img alt="运行时" src="https://img.shields.io/badge/.NET-Framework%204.8-512bd4">
 </p>
@@ -65,13 +65,16 @@ makensis installer.nsi
 
 程序启动 10 秒后（可关）读本仓库根目录的 `version.json`，发现有新版本时只在设置页提示，不弹窗。
 
+**更新源已内置**（`FunnyTom/classroom-toolbox`），用户不需要填任何东西；
+软件也**不注册任何全局快捷键**，全部操作用触摸或界面按钮完成。
+
 数据源优先走 **jsDelivr CDN**（`cdn.jsdelivr.net/gh/<owner>/classroom-toolbox@main/version.json`），
 失败再回落 GitHub raw —— 国内直连 raw.githubusercontent.com 十次有八次超时。
 
 ```json
 {
-  "version": "5.10.9",
-  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.9/ClassroomToolbox-Setup-5.10.9.exe",
+  "version": "5.10.10",
+  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.10/ClassroomToolbox-Setup-5.10.10.exe",
   "sha256": "…",
   "notes": "本次更新说明"
 }
