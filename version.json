@@ -1,7 +1,7 @@
 {
-  "version": "5.10.9",
-  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.9/ClassroomToolbox-Setup-5.10.9.exe",
-  "sha256": "fde39200b141dcbc60bd5f4d2c5fcffacf04aada8bfaa141b275d76d54e713e5",
-  "notes": "检查更新数据源改为 GitHub（jsDelivr 优先）；智能图形、快捷键自定义、诊断包 zip、批注计时联动、名单导入容错、统一图标。",
+  "version": "5.10.10",
+  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.10/ClassroomToolbox-Setup-5.10.10.exe",
+  "sha256": "1a0cdcc4cafae5f5a788b22ac230eaade497f3632582848de527ee8bad039414",
+  "notes": "更新源已内置（不需要填写）；取消全部全局快捷键，纯触摸操作；检查更新有明确的成功/失败提示。",
   "minVersion": "5.0.0"
 }
