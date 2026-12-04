@@ -62,6 +62,9 @@ namespace ClassPicker
         /// <summary>智能图形（5.10.8）：抬笔时把歪线/歪圈/歪方换成规整图形。</summary>
         public bool smartShape { get; set; }
 
+        /// <summary>批注笔的粗细档位（5.10.11）：0 最细 / 1 中 / 2 粗，默认最细。</summary>
+        public int inkWidth { get; set; }
+
         /* ---------------- 检查更新（5.10.7） ----------------
            不依赖服务器：读 GitHub 仓库的 version.json，安装包放发行版。
            仓库固定叫 classroom-toolbox，用户只需要填自己的 GitHub 用户名。 */
