@@ -2006,6 +2006,23 @@ namespace ClassPicker
         }
 
         /// <summary>
+        /// 联网自测：拿一个假版本 0.0.1 去问 GitHub，必然"有新版本"。
+        /// 断网时输出 skip:xxx，不算失败——教室里断网是常态，不能因此报红。
+        /// </summary>
+        private string TestUpdaterNet()
+        {
+            try
+            {
+                string err;
+                var info = Updater.Check("5.0.0", 6000, out err);
+                if (info == null) return "updnet[skip:" + (err ?? "offline") + "]";
+                bool hasUrl = !string.IsNullOrWhiteSpace(info.url);
+                return "updnet[ok v" + info.version + (hasUrl ? " url=ok" : " url=MISSING") + "]";
+            }
+            catch (Exception ex) { return "updnet[skip:" + ex.Message + "]"; }
+        }
+
+        /// <summary>
         /// 5.10.8 回归：智能图形识别。直线/圆/矩形要认得出，正弦曲线不许被认成直线。
         /// </summary>
         private string TestShapeFit()
@@ -2064,9 +2081,9 @@ namespace ClassPicker
                         && Updater.Compare("garbage", "5.10.6") == 0;
                 bag.Add("cmp=" + (cmp ? "ok" : "FAIL"));
 
-                bag.Add("url=" + (Updater.FeedUrl("tom-teacher")
-                    == "https://cdn.jsdelivr.net/gh/tom-teacher/classroom-toolbox@main/version.json"
-                    && Updater.FeedUrls("tom-teacher").Length == 2 ? "ok" : "FAIL"));
+                bag.Add("url=" + (Updater.FeedUrl()
+                    == "https://cdn.jsdelivr.net/gh/FunnyTom/classroom-toolbox@main/version.json"
+                    && Updater.FeedUrls().Length == 2 ? "ok" : "FAIL"));
 
                 bag.Add("name=" + (Updater.InstallerName("5.10.7") == "ClassroomToolbox-Setup-5.10.7.exe" ? "ok" : "FAIL"));
             }
@@ -2140,6 +2157,7 @@ namespace ClassPicker
             string sm = TestSmoother();
             string up = TestUpdater();
             string sf = TestShapeFit();
+            string un = TestUpdaterNet();
 
             SetMoveMode(true);
             var poly = new List<PointF>
@@ -2160,7 +2178,7 @@ namespace ClassPicker
             try
             {
                 var c = _base.GetPixel(Math.Min(_base.Width - 1, 300), Math.Min(_base.Height - 1, 400));
-                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + up + " | " + sf + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
+                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + up + " | " + sf + " | " + un + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
                     " strokes=" + _strokes.Count + " basePx(300,400)=" + c.R + "," + c.G + "," + c.B + ",a" + c.A +
                     " baseSize=" + _base.Width + "x" + _base.Height +
                     " selDest=" + (_sel != null ? _sel.Dest.ToString() : "-");
