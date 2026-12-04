@@ -1,0 +1,26 @@
+# 构建产物
+bin/
+obj/
+dist/
+pkg*/
+
+# 历史交付包
+*-交付/
+_*交付*/
+
+# 二进制与压缩包（安装包走 Releases）
+*.exe
+*.zip
+*.7z
+
+# 日志与临时文件
+*.log
+*.bak
+*.bak_*
+__*.txt
+_wt*
+
+# IDE
+.vs/
+.vscode/
+*.user
