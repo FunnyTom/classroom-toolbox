@@ -515,6 +515,8 @@ namespace ClassPicker
                     }
                 case "ready":
                     SendToJs(InitPayload());
+                    // 上次退出前下好但没装（比如装的时候被拦了）：告诉界面它还在
+                    try { app.NotifyPendingUpdate(); } catch { }
                     break;
 
                 case "saveState":
@@ -633,7 +635,7 @@ namespace ClassPicker
                     break;
 
                 case "downloadUpdate":
-                    app.DownloadUpdate();
+                    app.DownloadFromUi();
                     break;
 
                 case "openUpdateLog":
@@ -1401,7 +1403,9 @@ namespace ClassPicker
                 { "hkToggle", Hotkey.Display(s.hkToggle, Hotkey.DefaultToggle) },
                 { "hkPick1", Hotkey.Display(s.hkPick1, Hotkey.DefaultPick1) },
                 { "hkMulti", Hotkey.Display(s.hkMulti, Hotkey.DefaultMulti) },
-                { "hkAnno", Hotkey.Display(s.hkAnno, Hotkey.DefaultAnno) }
+                { "hkAnno", Hotkey.Display(s.hkAnno, Hotkey.DefaultAnno) },
+                { "autoDownloadUpdate", s.autoDownloadUpdate },
+                { "pendingVersion", s.pendingVersion ?? "" }
             };
             string wv = "";
             try { wv = _web.CoreWebView2.Environment.BrowserVersionString; } catch { }
