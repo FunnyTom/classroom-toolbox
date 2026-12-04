@@ -212,18 +212,16 @@ namespace ClassPicker
         /// <summary>注册失败的热键名（给界面提示用）。</summary>
         public List<string> HotkeyFails = new List<string>();
 
+        /// <summary>
+        /// 5.10.10：按用户要求，全局快捷键全部取消。
+        /// 教室场景以触摸为主，热键反而会和输入法、截图工具抢键，
+        /// 抢输了还会静默失效。展开/抽选/批注都能从悬浮球和界面按钮完成。
+        ///
+        /// 方法留空而不是删代码：Hotkey.cs、WndProc 的 WM_HOTKEY 分支都还在，
+        /// 以后真要恢复，只要把下面几行 Reg(...) 放回来。
+        /// </summary>
         private void RegisterHotKeys()
         {
-            try
-            {
-                var s = App.Instance != null ? App.Instance.State : null;
-                Reg(HOTKEY_TOGGLE, s != null ? s.hkToggle : null, Hotkey.DefaultToggle, "展开/收起");
-                Reg(HOTKEY_PICK1, s != null ? s.hkPick1 : null, Hotkey.DefaultPick1, "抽选一人");
-                Reg(HOTKEY_MULTI, s != null ? s.hkMulti : null, Hotkey.DefaultMulti, "抽选多人");
-                // 默认用 B 而不是 A：Ctrl+Alt+A 被 QQ / 微信 / 各类截图工具默认占用，注册必失败
-                Reg(HOTKEY_ANNO, s != null ? s.hkAnno : null, Hotkey.DefaultAnno, "进入批注");
-            }
-            catch { /* 被别的软件占用就不注册，不影响界面操作 */ }
         }
 
         /// <summary>改了快捷键之后重新注册一遍（先全部注销，避免旧组合还占着）。</summary>
@@ -1179,8 +1177,7 @@ namespace ClassPicker
                          (r.Result.IndexOf("失败", StringComparison.Ordinal) >= 0 ||
                           r.Detail.IndexOf("占用", StringComparison.Ordinal) >= 0)))
             {
-                tips.Add("【热键冲突】Ctrl+Alt 组合被其他软件占用（常见于输入法、截图工具、显卡面板）。" +
-                         "这不是故障，改用界面按钮或托盘菜单即可；需要热键时先退出占用方。");
+// 5.10.10：全局快捷键已取消，不再有热键冲突这一项。
             }
 
             // 10) 有 ERROR 但没命中规则
