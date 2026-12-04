@@ -1141,13 +1141,6 @@ namespace ClassPicker
         {
             if (_updateChecking || State == null) return;
 
-            string owner = (State.updateOwner ?? "").Trim();
-            if (owner.Length == 0)
-            {
-                if (manual) SendUpdateState("noconfig", "还没有填写更新源（GitHub 用户名）");
-                return;
-            }
-
             _updateChecking = true;
             SendUpdateState("checking", null);
 
@@ -1155,7 +1148,7 @@ namespace ClassPicker
             Task.Run(() =>
             {
                 string err;
-                var info = Updater.Check(owner, cur, 6000, out err);
+                var info = Updater.Check(cur, 6000, out err);
                 OnUi(() => OnUpdateChecked(info, err, manual));
             });
         }
@@ -1174,6 +1167,7 @@ namespace ClassPicker
             {
                 Logger.Record("更新", "检查失败", err ?? "", "手动=" + manual, "已忽略", "系统");
                 SendUpdateState(manual ? "error" : "idle", err ?? "检查失败");
+                if (manual) Toast("检查失败：" + (err ?? "未知原因"));
                 return;
             }
 
@@ -1184,6 +1178,7 @@ namespace ClassPicker
             {
                 SendUpdateState("latest", null);
                 Logger.Record("更新", "已是最新", info.version, "当前 " + Program.AppVersion, "已是最新", "系统");
+                if (manual) Toast("已是最新版本 v" + Program.AppVersion);
                 return;
             }
 
@@ -1192,10 +1187,12 @@ namespace ClassPicker
                 && Updater.Compare(info.version, State.skipVersion) == 0)
             {
                 SendUpdateState("skipped", null);
+                if (manual) Toast("已跳过 v" + info.version + "，可在设置里手动下载");
                 return;
             }
 
             SendUpdateState("available", info.notes);
+            if (manual) Toast("发现新版本 v" + info.version);
             Logger.Record("更新", "发现新版本", info.version,
                 "当前 " + Program.AppVersion + " · " + (info.notes ?? ""), "可更新", "系统");
         }
@@ -1262,6 +1259,12 @@ namespace ClassPicker
             Quit("安装更新");
         }
 
+        private void Toast(string msg)
+        {
+            if (Main == null || Main.IsDisposed) return;
+            Main.SendToJs(new Dictionary<string, object> { { "type", "toast" }, { "msg", msg ?? "" } });
+        }
+
         /// <summary>把更新状态推给设置页。</summary>
         private void SendUpdateState(string state, string detail)
         {
@@ -1274,7 +1277,7 @@ namespace ClassPicker
                 { "latest", _updateLatest != null ? (_updateLatest.version ?? "") : "" },
                 { "notes", _updateLatest != null ? (_updateLatest.notes ?? "") : "" },
                 { "detail", detail ?? "" },
-                { "owner", State != null ? (State.updateOwner ?? "") : "" },
+                { "owner", Updater.Owner },
                 { "auto", State != null && State.autoCheckUpdateOn }
             });
         }
@@ -2929,13 +2932,6 @@ namespace ClassPicker
                 }
             }
 
-            /* 快捷键（5.10.8）：格式非法不写入，回一条 toast；合法就立刻重新注册 */
-            bool hkChanged = false;            hkChanged |= ApplyHotkey(patch, "hkToggle", x => State.hkToggle = x);
-            hkChanged |= ApplyHotkey(patch, "hkPick1", x => State.hkPick1 = x);
-            hkChanged |= ApplyHotkey(patch, "hkMulti", x => State.hkMulti = x);
-            hkChanged |= ApplyHotkey(patch, "hkAnno", x => State.hkAnno = x);
-            if (hkChanged) changed = true;
-
             if (patch.TryGetValue("big", out v))
             {
                 bool b = ToBool(v, State.big);
@@ -2958,20 +2954,6 @@ namespace ClassPicker
             }
 
             State.Save();
-
-            if (hkChanged && Main != null && !Main.IsDisposed)
-            {
-                var fails = Main.ReloadHotkeys();
-                Main.SendToJs(new Dictionary<string, object>
-                {
-                    { "type", "hotkeys" },
-                    { "toggle", Hotkey.Display(State.hkToggle, Hotkey.DefaultToggle) },
-                    { "pick1", Hotkey.Display(State.hkPick1, Hotkey.DefaultPick1) },
-                    { "multi", Hotkey.Display(State.hkMulti, Hotkey.DefaultMulti) },
-                    { "anno", Hotkey.Display(State.hkAnno, Hotkey.DefaultAnno) },
-                    { "fails", fails.ToArray() }
-                });
-            }
 
             // 设置/名单落盘后留一条：换电脑对比配置、排查「设置没生效」都靠它
             if (changed || namesSent)
@@ -2996,27 +2978,6 @@ namespace ClassPicker
             if (!changed || rootChanged) SendSync();
         }
 
-        /// <summary>把补丁里的快捷键规范化后写回；格式不对就回一条 toast，不改状态。</summary>
-        private bool ApplyHotkey(Dictionary<string, object> patch, string key, Action<string> set)
-        {
-            object v;
-            if (!patch.TryGetValue(key, out v)) return false;
-
-            string raw = Convert.ToString(v) ?? "";
-            string want = Hotkey.Normalize(raw);
-            if (want == null)
-            {
-                if (Main != null && !Main.IsDisposed)
-                    Main.SendToJs(new Dictionary<string, object>
-                    {
-                        { "type", "toast" },
-                        { "msg", "快捷键格式无效：「" + raw + "」，示例 Ctrl+Alt+R（只支持 Ctrl/Alt/Shift + 字母或数字）" }
-                    });
-                return false;
-            }
-            set(want);
-            return true;
-        }
 
         /// <summary>把宿主这边的名单推给界面（另一个窗口写入的更新名单被采用时）。</summary>
         public void SendRoster()
@@ -3096,14 +3057,14 @@ namespace ClassPicker
                 _tray = new NotifyIcon
                 {
                     Icon = icon,
-                    Text = "课堂工具箱 · 双击展开（Ctrl+Alt+R）",
+                    Text = "课堂工具箱 · 双击展开",
                     Visible = true
                 };
 
                 var menu = new ContextMenuStrip();
-                menu.Items.Add(Item("展开窗口　Ctrl+Alt+R", (s, e) => Expand("托盘"), "expand"));
-                menu.Items.Add(Item("抽选一人　Ctrl+Alt+1", (s, e) => ShowAndPick(1, "托盘"), "pick"));
-                menu.Items.Add(Item("抽选多人…　Ctrl+Alt+2", (s, e) => ShowMultiPanel("托盘"), "multi"));
+                menu.Items.Add(Item("展开窗口", (s, e) => Expand("托盘"), "expand"));
+                menu.Items.Add(Item("抽选一人", (s, e) => ShowAndPick(1, "托盘"), "pick"));
+                menu.Items.Add(Item("抽选多人…", (s, e) => ShowMultiPanel("托盘"), "multi"));
                 menu.Items.Add(Item("学生名单 / 导入 Excel", (s, e) => ShowList("托盘"), "list"));
                 menu.Items.Add(Item("设置…", (s, e) => ShowSettings("托盘"), "settings"));
                 menu.Items.Add(new ToolStripSeparator());
