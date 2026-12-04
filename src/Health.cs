@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -304,11 +304,8 @@ namespace ClassPicker
                 }
             }
             catch { hotFails = null; }
-            if (hotFails != null && hotFails.Length > 0)
-                Add(l, "全局快捷键", "WARN", "未注册：" + string.Join("、", hotFails),
-                    "被其它软件占用了，改用界面按钮即可");
-            else
-                Add(l, "全局快捷键", "OK", "Ctrl+Alt+R / 1 / 2 / B 已注册");
+            // 5.10.10：全局快捷键已取消，这一项只做告知，不再有"注册失败"的可能
+            Add(l, "全局快捷键", "OK", "已按要求关闭（全部操作用触摸/界面按钮完成）");
 
             bool autoOn = false;
             try { autoOn = app != null && app.IsAutoStartOn(); } catch { }
