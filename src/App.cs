@@ -362,6 +362,9 @@ namespace ClassPicker
             // 结论写进诊断日志。用户反馈问题时，我们第一眼就能看到「哪一项不正常」。
             ScheduleHealthCheck();
 
+            // 上次下好的更新包可能已被清理、或已经装过：启动时校一次，别留个死引用
+            try { ValidatePendingUpdate(); } catch { }
+
             // 启动 10 秒后查一次更新：有新版只在设置里提示，不弹窗打断上课
             ScheduleUpdateCheck();
 
@@ -1193,12 +1196,19 @@ namespace ClassPicker
 
             SendUpdateState("available", info.notes);
             if (manual) Toast("发现新版本 v" + info.version);
+
+            /* 自动下载（默认开）：后台拉下来，界面显示进度，但不打断上课。
+               安装放在退出时（见 TryInstallPending），所以不会中途重启。 */
+            if (State.autoDownloadUpdate) DownloadUpdate(false);
             Logger.Record("更新", "发现新版本", info.version,
                 "当前 " + Program.AppVersion + " · " + (info.notes ?? ""), "可更新", "系统");
         }
 
-        /// <summary>下载并安装：下载在后台，进度回界面，完成后退出并启动安装包。</summary>
-        public void DownloadUpdate()
+        /// <summary>
+        /// 下载安装包。installNow=true 时下完立刻退出并启动安装包（用户点了按钮）；
+        /// false 时只记录到 pending，等退出软件时再静默装（自动下载走这条）。
+        /// </summary>
+        public void DownloadUpdate(bool installNow)
         {
             if (_updateLatest == null) { SendUpdateState("error", "请先检查更新"); return; }
 
@@ -1226,9 +1236,17 @@ namespace ClassPicker
                         Logger.Record("更新", "下载失败", info.version, err ?? "", "失败", "系统");
                         return;
                     }
-                    SendUpdateState("ready", path);
-                    Logger.Record("更新", "下载完成", info.version, path, "待安装", "系统");
-                    InstallNow(path);
+                    // 记下待装包：启动时校验、退出时安装，都靠这两个字段
+                    State.pendingInstaller = path;
+                    State.pendingVersion = info.version;
+                    try { State.Save(); } catch { }
+
+                    SendUpdateState(installNow ? "ready" : "downloaded", path);
+                    Logger.Record("更新", "下载完成", info.version, path,
+                        installNow ? "立即安装" : "退出时安装", "系统");
+
+                    if (installNow) InstallNow(path);
+                    else Toast("v" + info.version + " 已下载完成，下次关闭软件时自动安装");
                 });
             });
         }
@@ -1239,12 +1257,13 @@ namespace ClassPicker
         /// </summary>
         private void InstallNow(string installer)
         {
+            ClearPending();       // 已经走这条路了，Quit 时别再排一次
             try
             {
                 var psi = new ProcessStartInfo
                 {
                     FileName = "cmd.exe",
-                    Arguments = "/c timeout /t 3 /nobreak >nul & start \"\" \"" + installer + "\"",
+                    Arguments = "/c ping -n 4 127.0.0.1 >nul & start \"\" \"" + installer + "\"",
                     CreateNoWindow = true,
                     UseShellExecute = false,
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -1257,6 +1276,88 @@ namespace ClassPicker
                 return;
             }
             Quit("安装更新");
+        }
+
+        /// <summary>界面点「下载并安装 / 立即安装」。</summary>
+        public void DownloadFromUi()
+        {
+            // 已经下好了：直接装，不再下一遍
+            if (State != null && !string.IsNullOrWhiteSpace(State.pendingInstaller)
+                && File.Exists(State.pendingInstaller))
+            {
+                InstallNow(State.pendingInstaller);
+                return;
+            }
+            DownloadUpdate(true);
+        }
+
+        /// <summary>重启后告知界面"有个已下载的包正等着装"。</summary>
+        public void NotifyPendingUpdate()
+        {
+            if (State == null || string.IsNullOrWhiteSpace(State.pendingVersion)) return;
+            _updateLatest = new UpdateInfo { version = State.pendingVersion, notes = "" };
+            SendUpdateState("downloaded", State.pendingInstaller);
+        }
+
+        /// <summary>
+        /// 退出时把已下载的更新装上（静默 /S）。
+        /// 不在课堂中途重启，是这套自动更新的核心取舍：老师关软件时才生效。
+        /// </summary>
+        private bool TryInstallPending(string src)
+        {
+            if (State == null) return false;
+
+            string path = State.pendingInstaller;
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) { ClearPending(); return false; }
+
+            // 版本不比当前新（比如已手动装过），就当没这回事
+            string pv = State.pendingVersion ?? "";
+            if (pv.Length == 0 || Updater.Compare(pv, Program.AppVersion) <= 0)
+            {
+                ClearPending();
+                return false;
+            }
+
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = "/c ping -n 4 127.0.0.1 >nul & start \"\" \"" + path + "\" /S",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                Process.Start(psi);
+                Logger.Record("更新", "退出时安装", pv, path, "已安排静默安装", src);
+                ClearPending();      // 清掉标记，避免装完还被当成"待装"
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Record("更新", "安排安装失败", pv, ex.Message, "失败", src);
+                return false;
+            }
+        }
+
+        /// <summary>启动时校验待装包是否还在、是否还比当前版本新。</summary>
+        private void ValidatePendingUpdate()
+        {
+            if (State == null || string.IsNullOrWhiteSpace(State.pendingInstaller)) return;
+
+            if (!File.Exists(State.pendingInstaller)) { ClearPending(); return; }
+
+            string pv = State.pendingVersion ?? "";
+            if (pv.Length == 0 || Updater.Compare(pv, Program.AppVersion) <= 0) ClearPending();
+        }
+
+        private void ClearPending()
+        {
+            if (State == null) return;
+            if (State.pendingInstaller == null && State.pendingVersion == null) return;
+            State.pendingInstaller = null;
+            State.pendingVersion = null;
+            try { State.Save(); } catch { }
         }
 
         private void Toast(string msg)
@@ -3212,6 +3313,9 @@ namespace ClassPicker
                 try { EndAnnotate(); } catch { }
             }
             UnhookDisplayChanges();
+            // 有已下载的更新就在这一步静默装掉（延迟 3 秒启动安装包，等我们退干净）
+            try { TryInstallPending(src); } catch { }
+
             Logger.Record("程序", "退出程序", "", "关闭课堂工具箱 · " + Logger.Context(), "正常退出", src);
             try { Logger.Shutdown(600); } catch { }   // 日志在后台写：退出前把队列清完
             try
