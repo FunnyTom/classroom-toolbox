@@ -32,7 +32,10 @@ namespace ClassPicker
     /// </summary>
     internal static class Updater
     {
-        /// <summary>仓库名固定，用户只需要填自己的 GitHub 用户名。</summary>
+        /// <summary>仓库归属写死：这是作者自己的项目，用户不需要（也不该）去填。</summary>
+        public const string Owner = "FunnyTom";
+
+        /// <summary>仓库名固定。</summary>
         public const string Repo = "classroom-toolbox";
 
         /// <summary>version.json 所在分支（GitHub 新建仓库默认 main）。</summary>
@@ -56,18 +59,17 @@ namespace ClassPicker
         /// jsDelivr 对文件有缓存（发版后可能延迟几小时才刷新），所以 raw 兜底——
         /// 一旦 jsDelivr 返回的不是合法 JSON，就再问一次 GitHub 原始地址。
         /// </summary>
-        public static string[] FeedUrls(string owner)
+        public static string[] FeedUrls()
         {
-            string o = Uri.EscapeDataString(owner.Trim());
             return new[]
             {
-                "https://cdn.jsdelivr.net/gh/" + o + "/" + Repo + "@" + Branch + "/version.json",
-                "https://raw.githubusercontent.com/" + o + "/" + Repo + "/" + Branch + "/version.json"
+                "https://cdn.jsdelivr.net/gh/" + Owner + "/" + Repo + "@" + Branch + "/version.json",
+                "https://raw.githubusercontent.com/" + Owner + "/" + Repo + "/" + Branch + "/version.json"
             };
         }
 
         /// <summary>主用地址（自测与日志用）。</summary>
-        public static string FeedUrl(string owner) { return FeedUrls(owner)[0]; }
+        public static string FeedUrl() { return FeedUrls()[0]; }
 
         /// <summary>下载安装包时用的文件名（英文，避免 URL 编码问题）。</summary>
         public static string InstallerName(string version)
@@ -78,14 +80,13 @@ namespace ClassPicker
         /// <summary>
         /// 同步检查（调用方放在后台线程）。失败返回 null，err 里是给人看的一句话。
         /// </summary>
-        public static UpdateInfo Check(string owner, string currentVersion, int timeoutMs, out string err)
+        public static UpdateInfo Check(string currentVersion, int timeoutMs, out string err)
         {
             err = null;
-            if (string.IsNullOrWhiteSpace(owner)) { err = "还没有填写更新源"; return null; }
 
             string body = null;
             string lastErr = null;
-            foreach (string u in FeedUrls(owner))
+            foreach (string u in FeedUrls())
             {
                 try
                 {
