@@ -1054,7 +1054,7 @@
         <button class="fmeta" id="resetBtn">重置</button>
         <button class="fmeta" id="btnHelp" title="打开使用说明"><span class="hlbl">使用说明</span></button>
         <button class="fmeta" id="footAuthor" title="作者">作者：汤姆</button>
-        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.11</span></button>
+        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.12</span></button>
       </div>
     </div>
 
@@ -1446,7 +1446,7 @@
           <div class="sect-t">更新</div>
           <div class="row" data-ic="reset">
             <div class="rl">
-              <b>当前版本 <span id="updCur">v5.10.11</span></b>
+              <b>当前版本 <span id="updCur">v5.10.12</span></b>
               <em id="updState">还没检查过</em>
             </div>
             <button class="btn btn-ghost" id="updCheck" style="flex:none;min-height:34px;padding:0 12px;font-size:12px">检查更新</button>
@@ -1457,6 +1457,13 @@
               <em>只在设置里提示，不弹窗、不打断上课</em>
             </div>
             <label class="switch"><input type="checkbox" id="updAuto" checked /><span class="track"><span class="dot"></span></span></label>
+          </div>
+          <div class="row" data-ic="download">
+            <div class="rl">
+              <b>自动下载更新</b>
+              <em>发现新版本就在后台下好，关闭软件时自动安装，上课中途不会重启</em>
+            </div>
+            <label class="switch"><input type="checkbox" id="updAutoDownload" checked /><span class="track"><span class="dot"></span></span></label>
           </div>
           <div class="row" data-ic="external">
             <div class="rl">
@@ -1486,7 +1493,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn" id="setAbout">
-            <span class="grow">关于本软件<small id="setVerMini">v5.10.11</small></span>
+            <span class="grow">关于本软件<small id="setVerMini">v5.10.12</small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn danger" id="setRestore">
@@ -1509,12 +1516,12 @@
       <div class="about-hero">
         <div class="logo">课</div>
         <h2>课堂工具箱</h2>
-        <div class="ver" id="aboutVer">版本 5.10.11</div>
+        <div class="ver" id="aboutVer">版本 5.10.12</div>
       </div>
 
       <div class="sect">
         <div class="kv"><div class="k">创作者</div><div class="v">汤姆</div></div>
-        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.11</div></div>
+        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.12</div></div>
         <div class="kv"><div class="k">运行内核</div><div class="v">WebView2 <em id="aboutWv"></em></div></div>
         <div class="kv"><div class="k">用途</div><div class="v">课堂教学 · 随机提问 · 计时</div></div>
       </div>
@@ -1655,7 +1662,7 @@
           <li>位置不顺手：按住圆球拖到顺手的角落，它会记住。</li>
         </ul>
 
-        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.11</span> · 汤姆</p>
+        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.12</span> · 汤姆</p>
         </div>
       </div>
     </div>
@@ -1865,7 +1872,7 @@
      这里只负责组装一条记录，落盘交给宿主追加到
      %APPDATA%\课堂工具箱\logs\yyyy-MM-dd.jsonl（每行一条 JSON），只保留最近 5 天。
      导出入口只剩「导出诊断包」：宿主侧会把这些记录连同环境、状态、异常堆栈拼成 .log 并打成一个 zip。 */
-  var APP_VER = "5.10.11";
+  var APP_VER = "5.10.12";
   var SRC_UI = "界面按钮";
 
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -4762,6 +4769,10 @@
       var ua = document.getElementById("updAuto");
       if (ua) ua.checked = st.autoCheckUpdateOn;
     }
+    if (typeof st.autoDownloadUpdate === "boolean") {
+      var uad = document.getElementById("updAutoDownload");
+      if (uad) uad.checked = st.autoDownloadUpdate;
+    }
     if (typeof st.updateOwner === "string") {
       var uo = document.getElementById("updOwner");
       if (uo && document.activeElement !== uo) uo.value = st.updateOwner;
@@ -4855,7 +4866,7 @@
           "已就绪", "系统");
       });
 
-      var ver = (msg && msg.version) || "5.10.11";
+      var ver = (msg && msg.version) || "5.10.12";
       APP_VER = ver;   // 日志里带上产生记录时的版本
       document.getElementById("aboutVer").textContent = "版本 " + ver;
       document.getElementById("aboutVer2").textContent = ver;
@@ -4908,6 +4919,7 @@
     var elUpdCur = document.getElementById("updCur");
     var elUpdState = document.getElementById("updState");
     var elUpdAuto = document.getElementById("updAuto");
+    var elUpdAutoDownload = document.getElementById("updAutoDownload");
     var elUpdOwner = document.getElementById("updOwner");
     var elUpdBox = document.getElementById("updBox");
     var elUpdTitle = document.getElementById("updTitle");
@@ -4930,13 +4942,14 @@
       else if (st === "available") text = "发现新版本 v" + m.latest + "，可以下载";
       else if (st === "downloading") text = "正在下载 " + (m.detail || "0") + "%";
       else if (st === "ready") text = "下载完成，正在退出并安装…";
+      else if (st === "downloaded") text = "v" + m.latest + " 已下载完成，关闭软件时自动安装";
       else if (st === "skipped") text = "已跳过 v" + m.latest + "（手动检查仍会提示）";
       else if (st === "noconfig") text = "还没填写更新源";
       else if (st === "error") text = "检查失败：" + (m.detail || "未知原因");
       else if (st === "idle") text = "还没检查过";
       if (elUpdState) elUpdState.textContent = text;
 
-      var show = (st === "available" || st === "downloading" || st === "ready");
+      var show = (st === "available" || st === "downloading" || st === "ready" || st === "downloaded");
       if (elUpdBox) elUpdBox.hidden = !show;
       if (st === "available") {
         if (elUpdTitle) elUpdTitle.textContent = "发现新版本 v" + m.latest;
@@ -4946,7 +4959,8 @@
       if (btnUpdGo) {
         btnUpdGo.disabled = (st === "downloading" || st === "ready");
         btnUpdGo.textContent = st === "downloading" ? "下载中…"
-                              : st === "ready" ? "准备安装…" : "下载并安装";
+                              : st === "ready" ? "准备安装…"
+                              : st === "downloaded" ? "立即安装" : "下载并安装";
       }
       if (btnUpdCheck) btnUpdCheck.disabled = (st === "checking" || st === "downloading");
       if (elUpdAuto && typeof m.auto === "boolean") elUpdAuto.checked = m.auto;
@@ -4980,7 +4994,13 @@
     });
 
     if (btnUpdGo) btnUpdGo.addEventListener("click", function () {
+      // 已是 downloaded 状态时，宿主会直接走安装；否则先下载再装
       postHost({ cmd: "downloadUpdate" });
+    });
+
+    if (elUpdAutoDownload) elUpdAutoDownload.addEventListener("change", function () {
+      postHost({ cmd: "saveState", patch: { autoDownloadUpdate: !!elUpdAutoDownload.checked } });
+      toast(elUpdAutoDownload.checked ? "已开启自动下载，退出软件时自动装" : "已关闭自动下载");
     });
 
     if (btnUpdSkip) btnUpdSkip.addEventListener("click", function () {
