@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FunnyTom/classroom-toolbox/releases"><img alt="最新版本" src="https://img.shields.io/badge/version-5.10.10-5b5be0"></a>
+  <a href="https://github.com/FunnyTom/classroom-toolbox/releases"><img alt="最新版本" src="https://img.shields.io/badge/version-5.10.11-5b5be0"></a>
   <img alt="平台" src="https://img.shields.io/badge/platform-Windows%207%2B-4f46e5">
   <img alt="运行时" src="https://img.shields.io/badge/.NET-Framework%204.8-512bd4">
 </p>
@@ -73,8 +73,8 @@ makensis installer.nsi
 
 ```json
 {
-  "version": "5.10.10",
-  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.10/ClassroomToolbox-Setup-5.10.10.exe",
+  "version": "5.10.11",
+  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.11/ClassroomToolbox-Setup-5.10.11.exe",
   "sha256": "…",
   "notes": "本次更新说明"
 }
