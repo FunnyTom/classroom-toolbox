@@ -1,57 +1,151 @@
-﻿<p align="center">
-  <img src="assets/icon-512.png" width="140" alt="课堂工具箱">
+<p align="center">
+  <img src="assets/icon-512.png" width="120" alt="课堂工具箱">
 </p>
 
 <h1 align="center">课堂工具箱</h1>
 
 <p align="center">
-  面向教室一体机的 Windows 桌面小工具：随机点名 · 分组抽选 · 课堂计时 · 讲台批注
+  给教室一体机用的 Windows 小工具<br>
+  <b>随机点名 · 分组抽选 · 课堂计时 · 讲台批注</b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FunnyTom/classroom-toolbox/releases"><img alt="最新版本" src="https://img.shields.io/badge/version-5.10.11-5b5be0"></a>
+  <img alt="版本" src="https://img.shields.io/badge/version-5.10.12-5b5be0">
   <img alt="平台" src="https://img.shields.io/badge/platform-Windows%207%2B-4f46e5">
   <img alt="运行时" src="https://img.shields.io/badge/.NET-Framework%204.8-512bd4">
+  <img alt="体积" src="https://img.shields.io/badge/installer-650%20KB-10b981">
 </p>
 
 ---
 
-## 它能做什么
+## 为什么会有这个
 
-| 模块 | 说明 |
+教室一体机上常见的尴尬，它都管：
+
+| 痛点 | 做法 |
 | --- | --- |
-| **随机点名** | 导入 Excel 名单，单人/多人抽选，可设「不重复」；抽选动画与音效可关 |
-| **分组抽选** | 按小组抽人，支持导入分组、新建分组、组内抽选 |
-| **课堂计时** | 倒计时（预设 + 自定义到秒），到点提示音，可暂停/重置 |
-| **讲台批注** | 全屏抓屏批注：六色画笔、三档粗细、笔擦/区域擦/手掌擦、撤销重做、套索搬移、一键擦除、导出 PDF/图片 |
-| **悬浮球** | 收成小球贴在屏幕边缘，不挡课件；点一下展开主界面 |
-| **全局热键** | `Ctrl+Alt+R` 展开 · `Ctrl+Alt+1` 抽一人 · `Ctrl+Alt+2` 抽多人 · `Ctrl+Alt+B` 批注 |
+| 点名要点半天，还容易"总是那几个人" | 一键随机，可设不重复，抽过的人本轮不再出现 |
+| 分组活动现分现乱 | Excel 导入名单和分组，按组抽人 |
+| 讲题时想圈画，PPT 没有笔 | 抓屏批注，画在课件上，能套索搬移、能导出 |
+| 想计时又不想切窗口 | 悬浮球贴边，倒计时在批注里也看得见 |
 
-## 触控笔
+**不联网、不注册、不装驱动**，装完双击就能用。
 
-批注的书写链路是按「教室一体机 + 红外触控」专门调过的：
+---
 
-- **增量定型**：Catmull-Rom 分段，笔迹定型后只画一次，单帧绘制 0.012ms，与笔画长度无关；
-- **One Euro 平滑**：慢速去抖（写字）、快速跟手（连笔），位置与速度共用一个滤波器；
-- **笔迹预测**：按速度外推 24ms 补上「输入→上屏」的延迟，急转弯主动放弃；
-- **起笔即出墨**：落笔那一下先画圆点，不等第二个采样点；
-- **层上擦除**：拖动只掏像素，抬指才算几何，手掌擦除跟手不卡。
+## 主要功能
+
+### 随机点名
+
+- Excel 一键导入（自动识别表头「姓名」，支持多工作表、自动跳过备注/合计行、自动去重）
+- 单人抽选 / 多人抽选（2~10 人）
+- 「不重复」模式：抽过的本轮不再出现，重置后重新开始
+- 抽选动画与音效可关（公开课可能不需要）
+
+### 分组抽选
+
+- 一份 Excel 同时给名单和分组：`姓名 | 第一组 | 第二组 …`，对应格子打 √
+- 也支持两列长表（`姓名 | 分组`）
+- 按组抽、跨组抽、组内抽都可以
+
+### 课堂计时
+
+- 预设 3/5/10 分钟，也能自定义到秒
+- 暂停 / 继续 / 重置
+- 到点提示音
+- **和批注联动**：批注时角标显示剩余时间，最后 1 分钟转琥珀色、10 秒闪红，归零显示「时间到」
+
+### 讲台批注
+
+全屏抓屏批注，批注时点名和计时都还能用。
+
+| 能力 | 说明 |
+| --- | --- |
+| 六色画笔 | 红黄蓝绿紫黑 + 白色（白板上当橡皮） |
+| 三档粗细 | 4 / 7 / 11 px，**默认最细档**，选过会记住 |
+| 三种擦除 | 笔画擦 / 区域擦（手掌大小的方块）/ **手掌擦**（整只手掌按上去就擦） |
+| 套索搬移 | 圈住一块内容拖走，原位置自动补白；拖动圆点可缩放 |
+| 撤销重做 | 50 步 |
+| 一键擦除 | 滑块控制擦除比例，拖回 0 立刻复原（带底图重放，不是简单撤色） |
+| 智能图形 | 歪线自动变直、歪圈变圆、歪方变方（可关） |
+| 导出 | 整屏 PDF / PNG，按日期归档，自动清理 30 天前 |
+
+### 悬浮球与托盘
+
+- 收成小球贴边，不挡课件；贴边后自动半隐
+- 点一下展开，展开耗时 50~75ms（两段式显示，先出帧再设不透明）
+- 托盘右键：展开、抽选、名单、设置、只留小球、重置、退出
+- 关闭窗口不退出，留在托盘待命
+
+---
+
+## 批注手感是怎么调出来的
+
+这部分是花时间最多的地方，也是和"随便画两笔"的软件拉开差距的地方：
+
+**增量定型**：Catmull-Rom 分段，笔迹定型后只画一次。单帧绘制 0.01ms，与笔画长度无关（对比：整条重绘是 12.6ms）。
+
+**One Euro 平滑**：慢速去抖（写字不抖）、快速跟手（连笔不拖）。位置和速度共用一个滤波器，不是简单的滑动平均。
+
+**笔迹预测**：按速度外推 24ms，补上「输入→上屏」的延迟；急转弯主动放弃预测，避免过冲。
+
+**起笔即出墨**：落笔那一下先画一个圆点，不等第二个采样点。
+
+**层上擦除**：拖动只掏像素，抬指才算几何。手掌擦除跟手不卡。
+
+**触摸去重**：Windows 会把触摸提升成鼠标消息，处理不好就"边擦边写"。用 `GetMessageExtraInfo` 的签名位识别并丢弃。
+
+---
+
+## 智能图形
+
+抬笔的瞬间判断这一笔是什么：
+
+| 形状 | 判据 | 阈值 |
+| --- | --- | --- |
+| 直线 | 主成分方向 + 最大垂距/长度 | ≤ 3% |
+| 圆 | Kasa 最小二乘拟合 + 平均半径残差 | ≤ 9%，r ≥ 15px |
+| 矩形 | RDP 简化到 4 角 + 最差内角余弦 | ≤ 0.35（约 70°） |
+
+**认不出就原样保留**，绝不"硬掰"——正弦曲线、随手涂鸦不会被拉直。撤销一次回到手绘，不是整笔消失。
+
+---
+
+## 自动更新
+
+- 启动 10 秒后查一次（可关），发现新版**后台静默下载**
+- **关闭软件时**静默安装，课堂中途绝不重启
+- 数据源双保险：jsDelivr CDN 优先，GitHub raw 兜底（国内直连 raw 经常超时）
+- 安装包 SHA256 校验，失败不装
+- 断网静默跳过，只在设置页写一句原因
+
+---
+
+## 隐私
+
+- 名单、分组、设置、批注全部存在本机（`%LOCALAPPDATA%` + `图片\课堂批注`）
+- **不上传**任何学生信息、屏幕内容或使用数据
+- 唯一的网络请求是检查更新（一个 GET，不带任何用户数据），可关
+- 诊断包导出前统一脱敏（用户名路径、IP）
+
+---
 
 ## 系统要求
 
 - Windows 7 SP1 / 10 / 11（x64）
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win11 自带；Win10 多数已装）
+- [Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win11 自带；Win10 多数已装）
 - .NET Framework 4.8（Win10 1903+ / Win11 自带）
 
 ## 安装
 
-到 [发行版](https://github.com/FunnyTom/classroom-toolbox/releases) 下载 `ClassroomToolbox-Setup-x.y.z.exe`，双击安装。
-装到当前用户目录 `%LOCALAPPDATA%\Programs\课堂工具箱`，不需要管理员权限。
+到 [Releases](https://github.com/FunnyTom/classroom-toolbox/releases) 下载 `ClassroomToolbox-Setup-x.y.z.exe`，双击即可。
+
+装到 `%LOCALAPPDATA%\Programs\课堂工具箱`，**不需要管理员权限**，卸载在「设置 → 应用」或安装目录的 uninstall.exe。
 
 ## 从源码构建
 
 ```bash
-# 需要 .NET SDK（6.0 以上即可，项目目标是 net48）
+# 需要 .NET SDK（6.0+ 即可，项目目标 net48）
 dotnet build ClassPickerW.csproj -c Release
 
 # 打安装包（需要 NSIS 3.x）
@@ -59,38 +153,22 @@ cd build
 makensis installer.nsi
 ```
 
-产物：`bin/Release/net48/课堂工具箱.exe`、`dist/课堂工具箱-安装包-x.y.z.exe`。
+产物：`bin/Release/net48/课堂工具箱.exe`、`dist/课堂工具箱-安装包-x.y.z.exe`
 
-## 检查更新
+## 技术栈
 
-程序启动 10 秒后（可关）读本仓库根目录的 `version.json`，发现有新版本时只在设置页提示，不弹窗。
+- **界面**：WinForms + WebView2（HTML/CSS/JS）
+- **绘制**：GDI+ 双缓冲，笔迹走独立 `Format32bppPArgb` 图层
+- **Excel**：SheetJS（前端解析，不上传）
+- **安装包**：NSIS，单文件 650 KB
 
-**更新源已内置**（`FunnyTom/classroom-toolbox`），用户不需要填任何东西；
-软件也**不注册任何全局快捷键**，全部操作用触摸或界面按钮完成。
+## 已知限制
 
-数据源优先走 **jsDelivr CDN**（`cdn.jsdelivr.net/gh/<owner>/classroom-toolbox@main/version.json`），
-失败再回落 GitHub raw —— 国内直连 raw.githubusercontent.com 十次有八次超时。
-
-```json
-{
-  "version": "5.10.11",
-  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.11/ClassroomToolbox-Setup-5.10.11.exe",
-  "sha256": "…",
-  "notes": "本次更新说明"
-}
-```
-
-## 隐私
-
-- 名单、分组、设置、批注全部存在本机 `%LOCALAPPDATA%` 与「图片\课堂批注」；
-- 程序**不上传**任何学生信息、屏幕内容或使用数据；
-- 唯一的网络请求是检查更新（一个 GET，不带任何用户数据），可在设置里关闭。
-
-## 第三方组件
-
-- [Microsoft WebView2](https://learn.microsoft.com/microsoft-edge/webview2/) — 界面内核
-- [SheetJS (xlsx)](https://sheetjs.com/) — Excel 解析，Apache-2.0
+- 只在 Windows 上跑
+- 批注基于抓屏，多显示器时抓当前光标所在屏
+- 智能图形只认直线/圆/矩形，箭头和曲线暂不支持
+- 未做代码签名，其他电脑首次运行可能弹 SmartScreen「未知发布者」
 
 ## 许可
 
-MIT License，详见 [LICENSE](LICENSE)。
+MIT License，见 [LICENSE](LICENSE)。
