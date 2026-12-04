@@ -1054,7 +1054,7 @@
         <button class="fmeta" id="resetBtn">重置</button>
         <button class="fmeta" id="btnHelp" title="打开使用说明"><span class="hlbl">使用说明</span></button>
         <button class="fmeta" id="footAuthor" title="作者">作者：汤姆</button>
-        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.10</span></button>
+        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.11</span></button>
       </div>
     </div>
 
@@ -1446,7 +1446,7 @@
           <div class="sect-t">更新</div>
           <div class="row" data-ic="reset">
             <div class="rl">
-              <b>当前版本 <span id="updCur">v5.10.10</span></b>
+              <b>当前版本 <span id="updCur">v5.10.11</span></b>
               <em id="updState">还没检查过</em>
             </div>
             <button class="btn btn-ghost" id="updCheck" style="flex:none;min-height:34px;padding:0 12px;font-size:12px">检查更新</button>
@@ -1486,7 +1486,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn" id="setAbout">
-            <span class="grow">关于本软件<small id="setVerMini">v5.10.10</small></span>
+            <span class="grow">关于本软件<small id="setVerMini">v5.10.11</small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn danger" id="setRestore">
@@ -1509,12 +1509,12 @@
       <div class="about-hero">
         <div class="logo">课</div>
         <h2>课堂工具箱</h2>
-        <div class="ver" id="aboutVer">版本 5.10.10</div>
+        <div class="ver" id="aboutVer">版本 5.10.11</div>
       </div>
 
       <div class="sect">
         <div class="kv"><div class="k">创作者</div><div class="v">汤姆</div></div>
-        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.10</div></div>
+        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.11</div></div>
         <div class="kv"><div class="k">运行内核</div><div class="v">WebView2 <em id="aboutWv"></em></div></div>
         <div class="kv"><div class="k">用途</div><div class="v">课堂教学 · 随机提问 · 计时</div></div>
       </div>
@@ -1655,7 +1655,7 @@
           <li>位置不顺手：按住圆球拖到顺手的角落，它会记住。</li>
         </ul>
 
-        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.10</span> · 汤姆</p>
+        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.11</span> · 汤姆</p>
         </div>
       </div>
     </div>
@@ -1865,7 +1865,7 @@
      这里只负责组装一条记录，落盘交给宿主追加到
      %APPDATA%\课堂工具箱\logs\yyyy-MM-dd.jsonl（每行一条 JSON），只保留最近 5 天。
      导出入口只剩「导出诊断包」：宿主侧会把这些记录连同环境、状态、异常堆栈拼成 .log 并打成一个 zip。 */
-  var APP_VER = "5.10.10";
+  var APP_VER = "5.10.11";
   var SRC_UI = "界面按钮";
 
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -4855,7 +4855,7 @@
           "已就绪", "系统");
       });
 
-      var ver = (msg && msg.version) || "5.10.10";
+      var ver = (msg && msg.version) || "5.10.11";
       APP_VER = ver;   // 日志里带上产生记录时的版本
       document.getElementById("aboutVer").textContent = "版本 " + ver;
       document.getElementById("aboutVer2").textContent = ver;
