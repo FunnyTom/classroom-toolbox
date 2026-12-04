@@ -988,7 +988,7 @@
       <button class="tab active" data-view="roll">抽选学生</button>
       <button class="tab" data-view="timer">倒计时<b id="tabTime"></b></button>
     </nav>
-    <button class="anno-btn" id="btnAnno" title="截屏批注（Ctrl+Alt+B）">
+    <button class="anno-btn" id="btnAnno" title="截屏批注">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
       </svg>
@@ -1054,7 +1054,7 @@
         <button class="fmeta" id="resetBtn">重置</button>
         <button class="fmeta" id="btnHelp" title="打开使用说明"><span class="hlbl">使用说明</span></button>
         <button class="fmeta" id="footAuthor" title="作者">作者：汤姆</button>
-        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.9</span></button>
+        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.10</span></button>
       </div>
     </div>
 
@@ -1446,7 +1446,7 @@
           <div class="sect-t">更新</div>
           <div class="row" data-ic="reset">
             <div class="rl">
-              <b>当前版本 <span id="updCur">v5.10.9</span></b>
+              <b>当前版本 <span id="updCur">v5.10.10</span></b>
               <em id="updState">还没检查过</em>
             </div>
             <button class="btn btn-ghost" id="updCheck" style="flex:none;min-height:34px;padding:0 12px;font-size:12px">检查更新</button>
@@ -1461,12 +1461,8 @@
           <div class="row" data-ic="external">
             <div class="rl">
               <b>更新源</b>
-              <em>填 GitHub 用户名即可，仓库名固定 <b>classroom-toolbox</b></em>
+              <em>GitHub · FunnyTom/classroom-toolbox（已内置，无需填写）</em>
             </div>
-          </div>
-          <div class="upd-io">
-            <input id="updOwner" placeholder="GitHub 用户名，例如 tom-teacher" autocomplete="off" spellcheck="false" />
-            <button id="updSave">保存</button>
           </div>
           <div id="updBox" class="upd-box" hidden>
             <div class="upd-t" id="updTitle">发现新版本</div>
@@ -1480,27 +1476,6 @@
         </div>
 
         <div class="sect">
-          <div class="sect-t">快捷键</div>
-          <div class="row" data-ic="sliders">
-            <div class="rl">
-              <b>全局热键</b>
-              <em id="hkState">Ctrl / Alt / Shift + 一个字母或数字，例如 Ctrl+Alt+R</em>
-            </div>
-          </div>
-          <div class="hk-grid">
-            <label><span>展开 / 收起</span><input id="hkToggle" autocomplete="off" spellcheck="false" placeholder="Ctrl+Alt+R" /></label>
-            <label><span>抽选一人</span><input id="hkPick1" autocomplete="off" spellcheck="false" placeholder="Ctrl+Alt+1" /></label>
-            <label><span>抽选多人</span><input id="hkMulti" autocomplete="off" spellcheck="false" placeholder="Ctrl+Alt+2" /></label>
-            <label><span>进入批注</span><input id="hkAnno" autocomplete="off" spellcheck="false" placeholder="Ctrl+Alt+B" /></label>
-          </div>
-          <div class="upd-io">
-            <button id="hkSave">保存快捷键</button>
-            <button id="hkReset">恢复默认</button>
-          </div>
-          <div class="anno-note">保存后立刻生效。写错的组合会保持原值；被别的软件占用时会提示是哪几个没注册上，换一组即可。</div>
-        </div>
-
-        <div class="sect">
           <div class="sect-t">诊断</div>
           <button class="rowbtn" id="setDiagExport">
             <span class="grow">导出诊断包（.zip）<small class="sub2">含版本与构建、系统与硬件、自检结果、当前状态、配置快照、异常堆栈；打包成一个 zip，可直接上传</small></span>
@@ -1511,7 +1486,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn" id="setAbout">
-            <span class="grow">关于本软件<small id="setVerMini">v5.10.9</small></span>
+            <span class="grow">关于本软件<small id="setVerMini">v5.10.10</small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn danger" id="setRestore">
@@ -1534,12 +1509,12 @@
       <div class="about-hero">
         <div class="logo">课</div>
         <h2>课堂工具箱</h2>
-        <div class="ver" id="aboutVer">版本 5.10.9</div>
+        <div class="ver" id="aboutVer">版本 5.10.10</div>
       </div>
 
       <div class="sect">
         <div class="kv"><div class="k">创作者</div><div class="v">汤姆</div></div>
-        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.9</div></div>
+        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.10</div></div>
         <div class="kv"><div class="k">运行内核</div><div class="v">WebView2 <em id="aboutWv"></em></div></div>
         <div class="kv"><div class="k">用途</div><div class="v">课堂教学 · 随机提问 · 计时</div></div>
       </div>
@@ -1630,15 +1605,12 @@
           <li>刚启动时会完整露脸约 4 秒并轻轻呼吸两下，之后才贴边半隐。</li>
         </ul>
 
-        <h4><i></i>七、快捷键（在 PPT、白板软件里都有效）</h4>
+        <h4><i></i>七、界面内按键</h4>
         <ul>
-          <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>　展开窗口 / 收回小球</li>
-          <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>　直接抽选一人</li>
-          <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>2</kbd>　打开「抽选几人」面板</li>
-          <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd>　进入讲台批注（批注中按 <kbd>P</kbd> 打开点名界面）</li>
           <li><kbd>空格</kbd>　抽选一人 / 倒计时里是开始暂停</li>
           <li><kbd>Esc</kbd>　收回小球（面板打开时是关闭面板）</li>
         </ul>
+        <p><b>软件不注册任何全局快捷键。</b>展开、抽选、批注、计时全部能用手指点完，不会和输入法、截图工具、显卡面板抢键。</p>
 
         <h4><i></i>八、托盘菜单（右键右下角小图标）</h4>
         <p>展开窗口、抽选一人、抽选多人、学生名单、设置、只留小球、重置本轮、退出。关掉窗口程序不会退出，就在托盘里待命。</p>
@@ -1680,11 +1652,10 @@
         <ul>
           <li>倒计时没声音：检查系统音量、扬声器设备，以及是否静音；</li>
           <li>窗口没浮在 PPT 上面：到「设置 → 窗口·悬浮球 → 始终置顶」确认是开着的；</li>
-          <li>热键没反应：可能被别的软件占用了，用托盘菜单或小球操作即可；</li>
           <li>位置不顺手：按住圆球拖到顺手的角落，它会记住。</li>
         </ul>
 
-        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.9</span> · 汤姆</p>
+        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.10</span> · 汤姆</p>
         </div>
       </div>
     </div>
@@ -1894,7 +1865,7 @@
      这里只负责组装一条记录，落盘交给宿主追加到
      %APPDATA%\课堂工具箱\logs\yyyy-MM-dd.jsonl（每行一条 JSON），只保留最近 5 天。
      导出入口只剩「导出诊断包」：宿主侧会把这些记录连同环境、状态、异常堆栈拼成 .log 并打成一个 zip。 */
-  var APP_VER = "5.10.9";
+  var APP_VER = "5.10.10";
   var SRC_UI = "界面按钮";
 
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -4884,7 +4855,7 @@
           "已就绪", "系统");
       });
 
-      var ver = (msg && msg.version) || "5.10.9";
+      var ver = (msg && msg.version) || "5.10.10";
       APP_VER = ver;   // 日志里带上产生记录时的版本
       document.getElementById("aboutVer").textContent = "版本 " + ver;
       document.getElementById("aboutVer2").textContent = ver;
@@ -5019,55 +4990,7 @@
       toast("已跳过 v" + updLatest);
     });
 
-    /* ---------------- 快捷键（5.10.8） ---------------- */
-    var elHkToggle = document.getElementById("hkToggle");
-    var elHkPick1 = document.getElementById("hkPick1");
-    var elHkMulti = document.getElementById("hkMulti");
-    var elHkAnno = document.getElementById("hkAnno");
-    var elHkState = document.getElementById("hkState");
-    var btnHkSave = document.getElementById("hkSave");
-    var btnHkReset = document.getElementById("hkReset");
-
-    function collectHotkeys() {
-      return {
-        hkToggle: (elHkToggle ? elHkToggle.value : "").trim(),
-        hkPick1: (elHkPick1 ? elHkPick1.value : "").trim(),
-        hkMulti: (elHkMulti ? elHkMulti.value : "").trim(),
-        hkAnno: (elHkAnno ? elHkAnno.value : "").trim()
-      };
-    }
-
-    function fillHotkeys(m) {
-      if (!m) return;
-      if (elHkToggle && m.toggle) elHkToggle.value = m.toggle;
-      if (elHkPick1 && m.pick1) elHkPick1.value = m.pick1;
-      if (elHkMulti && m.multi) elHkMulti.value = m.multi;
-      if (elHkAnno && m.anno) elHkAnno.value = m.anno;
-      if (elHkState) {
-        var fails = m.fails || [];
-        elHkState.textContent = fails.length
-          ? "没注册上：" + fails.join("、") + "（可能被别的软件占用，换一组）"
-          : "四个热键都已注册成功";
-        elHkState.style.color = fails.length ? "#c2410c" : "#9aa1b3";
-      }
-    }
-
-    window.__hostOnHotkeys = fillHotkeys;
-
-    if (btnHkSave) btnHkSave.addEventListener("click", function () {
-      postHost({ cmd: "saveState", patch: collectHotkeys() });
-      toast("快捷键已保存");
-    });
-
-    if (btnHkReset) btnHkReset.addEventListener("click", function () {
-      var d = { hkToggle: "Ctrl+Alt+R", hkPick1: "Ctrl+Alt+1", hkMulti: "Ctrl+Alt+2", hkAnno: "Ctrl+Alt+B" };
-      if (elHkToggle) elHkToggle.value = d.hkToggle;
-      if (elHkPick1) elHkPick1.value = d.hkPick1;
-      if (elHkMulti) elHkMulti.value = d.hkMulti;
-      if (elHkAnno) elHkAnno.value = d.hkAnno;
-      postHost({ cmd: "saveState", patch: d });
-      toast("已恢复默认快捷键");
-    });
+    /* 5.10.10：全局快捷键已取消，相关 UI 与逻辑一并移除。 */
 
     /* 宿主采用了磁盘上更新的一份名单（另一个窗口 / 进程刚写入） */
     window.__hostOnRoster = function (m) {
