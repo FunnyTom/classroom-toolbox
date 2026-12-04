@@ -65,6 +65,16 @@ namespace ClassPicker
         /// <summary>批注笔的粗细档位（5.10.11）：0 最细 / 1 中 / 2 粗，默认最细。</summary>
         public int inkWidth { get; set; }
 
+        /* ---------------- 自动更新（5.10.12） ----------------
+           检查到新版就后台下载，退出软件时静默安装——
+           这样"自动"不会变成"上课上到一半软件重启"。 */
+        /// <summary>自动下载（默认开）。</summary>
+        public bool autoDownloadUpdate { get; set; }
+        /// <summary>已下载、待安装的安装包路径（退出时装）。</summary>
+        public string pendingInstaller { get; set; }
+        /// <summary>待安装包的版本号，用于启动时校验是否还有效。</summary>
+        public string pendingVersion { get; set; }
+
         /* ---------------- 检查更新（5.10.7） ----------------
            不依赖服务器：读 GitHub 仓库的 version.json，安装包放发行版。
            仓库固定叫 classroom-toolbox，用户只需要填自己的 GitHub 用户名。 */
@@ -144,6 +154,7 @@ namespace ClassPicker
             volume = 0.2;                              // 5.9.5：默认 20%，教室里不刺耳
             autoCheckUpdateOn = true;                  // 更新检查默认开，但没配更新源时不会发请求
             smartShape = true;                         // 智能图形默认开：认不出来就原样保留，不会画坏
+            autoDownloadUpdate = true;                 // 有新版就后台下好，退出时装
             hkToggle = Hotkey.DefaultToggle;
             hkPick1 = Hotkey.DefaultPick1;
             hkMulti = Hotkey.DefaultMulti;
