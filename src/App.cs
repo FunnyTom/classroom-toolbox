@@ -1282,6 +1282,16 @@ namespace ClassPicker
             });
         }
 
+        /// <summary>记住批注笔的粗细档位（下次进批注还用这一支）。</summary>
+        public void RememberInkWidth(int i)
+        {
+            if (State == null) return;
+            i = Math.Max(0, Math.Min(2, i));
+            if (State.inkWidth == i) return;
+            State.inkWidth = i;
+            try { State.Save(); } catch { }
+        }
+
         /// <summary>后台线程回 UI 线程的统一入口。</summary>
         private void OnUi(Action a)
         {
@@ -1800,6 +1810,7 @@ namespace ClassPicker
                     if (calOk) _annotator.SetPalmCalibration(State.palmCalFinger, State.palmCalPalm, area.Width, area.Height);
                     _annotator.SetTouchDebug(State.showTouch);
                     _annotator.SetSmartShape(State.smartShape);
+                    _annotator.SetWidth(State.inkWidth);
                     if (_calibrating) _annotator.BeginCalibration();
                 }
                 catch { }
