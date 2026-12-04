@@ -1,0 +1,8 @@
+{
+  "_说明": "复制本文件为 sign.config.json 并填好，然后运行 build\\build.ps1 即可自动签名；不填则构建未签名包。",
+  "pfxPath": "",
+  "pfxPassword": "",
+  "certThumbprint": "",
+  "timestampUrl": "http://timestamp.digicert.com",
+  "signtool": ""
+}
