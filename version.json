@@ -1,7 +1,7 @@
 {
-  "version": "5.10.10",
-  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.10/ClassroomToolbox-Setup-5.10.10.exe",
-  "sha256": "1a0cdcc4cafae5f5a788b22ac230eaade497f3632582848de527ee8bad039414",
-  "notes": "更新源已内置（不需要填写）；取消全部全局快捷键，纯触摸操作；检查更新有明确的成功/失败提示。",
+  "version": "5.10.11",
+  "url": "https://github.com/FunnyTom/classroom-toolbox/releases/download/v5.10.11/ClassroomToolbox-Setup-5.10.11.exe",
+  "sha256": "e74a32a42c9a9b8e83db574c968a0e2303b188f00a348723e9c5f0cfe3cbf2d1",
+  "notes": "批注笔默认改为最细档（4px），并记住你上次选的粗细；更新源内置；全局快捷键已取消。",
   "minVersion": "5.0.0"
 }
