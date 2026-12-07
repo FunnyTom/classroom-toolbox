@@ -19,8 +19,8 @@
 !include "FileFunc.nsh"
 
 !define APP_NAME   "课堂工具箱"
-!define APP_VER    "5.10.12"
-!define APP_VER4   "5.10.12.0"
+!define APP_VER    "5.10.13"
+!define APP_VER4   "5.10.13.0"
 !define APP_EXE    "课堂工具箱.exe"
 !define APP_PUB    "汤姆"
 !define REG_UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\课堂工具箱"
