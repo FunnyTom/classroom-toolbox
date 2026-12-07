@@ -75,6 +75,10 @@ namespace ClassPicker
         /// <summary>待安装包的版本号，用于启动时校验是否还有效。</summary>
         public string pendingVersion { get; set; }
 
+        /// <summary>上次处理「课堂批注」桌面快捷方式的版本号（5.10.16）。
+        /// 按版本记：每次装完新版本补一次，用户自己删掉的不会天天重建。</summary>
+        public string shortcutVer { get; set; }
+
         /* ---------------- 检查更新（5.10.7） ----------------
            不依赖服务器：读 GitHub 仓库的 version.json，安装包放发行版。
            仓库固定叫 classroom-toolbox，用户只需要填自己的 GitHub 用户名。 */
@@ -151,7 +155,7 @@ namespace ClassPicker
             autoHide = true;
             autoStart = true;
             sound = true;
-            volume = 0.2;                              // 5.9.5：默认 20%，教室里不刺耳
+            volume = 0.3;                              // 5.10.15：默认 30%（5.9.5 起一路是 20%）
             autoCheckUpdateOn = true;                  // 更新检查默认开，但没配更新源时不会发请求
             smartShape = true;                         // 智能图形默认开：认不出来就原样保留，不会画坏
             autoDownloadUpdate = true;                 // 有新版就后台下好，退出时装
