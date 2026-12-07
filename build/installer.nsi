@@ -19,8 +19,8 @@
 !include "FileFunc.nsh"
 
 !define APP_NAME   "课堂工具箱"
-!define APP_VER    "5.10.13"
-!define APP_VER4   "5.10.13.0"
+!define APP_VER    "5.10.18"
+!define APP_VER4   "5.10.18.0"
 !define APP_EXE    "课堂工具箱.exe"
 !define APP_PUB    "汤姆"
 !define REG_UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\课堂工具箱"
@@ -263,6 +263,7 @@ Function .onInit
 
   ; 同名残留的快捷方式，稍后重建
   Delete "$DESKTOP_LNK_DIR\${APP_NAME}.lnk"
+  Delete "$DESKTOP_LNK_DIR\课堂批注.lnk"
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}.lnk"
 
@@ -277,6 +278,7 @@ Section "Install"
   File "..\bin\Release\net48\Microsoft.Web.WebView2.Core.dll"
   File "..\bin\Release\net48\Microsoft.Web.WebView2.WinForms.dll"
   File "..\bin\Release\net48\WebView2Loader.dll"
+  File "..\bin\Release\net48\anno.ico"
 
   SetOutPath "$INSTDIR\web"
   File /r "..\bin\Release\net48\web\*.*"
@@ -287,6 +289,14 @@ Section "Install"
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP_LNK_DIR\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
+
+  /* 5.10.16：桌面再放一个「课堂批注」，目标是批注存档文件夹（不是 exe）。
+     老师下课想翻昨天的板书，从桌面直接进去最快。
+     已存在就跳过——用户可能自己改过目标/图标，安装程序不该覆盖。 */
+  ${IfNot} ${FileExists} "$DESKTOP_LNK_DIR\课堂批注.lnk"
+    CreateDirectory "$PICTURES\课堂批注"
+    CreateShortCut "$DESKTOP_LNK_DIR\课堂批注.lnk" "$PICTURES\课堂批注" "" "$INSTDIR\anno.ico" 0 SW_SHOWNORMAL "" "课堂工具箱 · 批注存档"
+  ${EndIf}
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
