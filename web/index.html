@@ -1054,7 +1054,7 @@
         <button class="fmeta" id="resetBtn">重置</button>
         <button class="fmeta" id="btnHelp" title="打开使用说明"><span class="hlbl">使用说明</span></button>
         <button class="fmeta" id="footAuthor" title="作者">作者：汤姆</button>
-        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.13</span></button>
+        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.18</span></button>
       </div>
     </div>
 
@@ -1446,7 +1446,7 @@
           <div class="sect-t">更新</div>
           <div class="row" data-ic="reset">
             <div class="rl">
-              <b>当前版本 <span id="updCur">v5.10.13</span></b>
+              <b>当前版本 <span id="updCur">v5.10.18</span></b>
               <em id="updState">还没检查过</em>
             </div>
             <button class="btn btn-ghost" id="updCheck" style="flex:none;min-height:34px;padding:0 12px;font-size:12px">检查更新</button>
@@ -1493,7 +1493,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn" id="setAbout">
-            <span class="grow">关于本软件<small id="setVerMini">v5.10.13</small></span>
+            <span class="grow">关于本软件<small id="setVerMini">v5.10.18</small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn danger" id="setRestore">
@@ -1516,12 +1516,12 @@
       <div class="about-hero">
         <div class="logo">课</div>
         <h2>课堂工具箱</h2>
-        <div class="ver" id="aboutVer">版本 5.10.13</div>
+        <div class="ver" id="aboutVer">版本 5.10.18</div>
       </div>
 
       <div class="sect">
         <div class="kv"><div class="k">创作者</div><div class="v">汤姆</div></div>
-        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.13</div></div>
+        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.18</div></div>
         <div class="kv"><div class="k">运行内核</div><div class="v">WebView2 <em id="aboutWv"></em></div></div>
         <div class="kv"><div class="k">用途</div><div class="v">课堂教学 · 随机提问 · 计时</div></div>
       </div>
@@ -1662,7 +1662,7 @@
           <li>位置不顺手：按住圆球拖到顺手的角落，它会记住。</li>
         </ul>
 
-        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.13</span> · 汤姆</p>
+        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.18</span> · 汤姆</p>
         </div>
       </div>
     </div>
@@ -1872,7 +1872,7 @@
      这里只负责组装一条记录，落盘交给宿主追加到
      %APPDATA%\课堂工具箱\logs\yyyy-MM-dd.jsonl（每行一条 JSON），只保留最近 5 天。
      导出入口只剩「导出诊断包」：宿主侧会把这些记录连同环境、状态、异常堆栈拼成 .log 并打成一个 zip。 */
-  var APP_VER = "5.10.13";
+  var APP_VER = "5.10.18";
   var SRC_UI = "界面按钮";
 
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -1920,7 +1920,7 @@
     autoStart: true,
     noRepeat: true,
     sound: true,
-    volume: 0.2,
+    volume: 0.3,
     showTouch: false,
     multi: 3,
     timerPreset: 3,
@@ -2478,7 +2478,7 @@
     elAutoStart.checked = !!settings.autoStart;
     elNoRepeat.checked = !!settings.noRepeat;
     elSound.checked = !!settings.sound;
-    elVolume.value = Math.round((settings.volume == null ? 0.2 : settings.volume) * 100);
+    elVolume.value = Math.round((settings.volume == null ? 0.3 : settings.volume) * 100);
     if (elShowTouch) elShowTouch.checked = !!settings.showTouch;
     if (elSmartShape) elSmartShape.checked = settings.smartShape !== false;
     setMultiVal.textContent = multiCount;
@@ -2632,7 +2632,7 @@
   });
   elVolume.addEventListener("input", function () {
     settings.volume = Number(elVolume.value) / 100;
-    if (MASTER) MASTER.gain.value = settings.volume;
+    if (MASTER) MASTER.gain.value = volGain();
   });
   elVolume.addEventListener("change", function () {
     if (settings.sound) warnBeep(3);
@@ -2666,7 +2666,7 @@
     if (!window.confirm("把所有设置恢复成默认值？（名单和已点记录不受影响）")) return;
     settings = {
       big: true, alwaysOnTop: true, snap: true, autoHide: true, autoStart: true,
-      noRepeat: true, sound: true, volume: 0.2, multi: 3, timerPreset: 3, timerPresetSec: 180,
+      noRepeat: true, sound: true, volume: 0.3, multi: 3, timerPreset: 3, timerPresetSec: 180,
       uiScale: 0, uiScaleActual: 1,
       annotateRoot: "", annotateRootResolved: settings.annotateDefaultRoot,
       annotateDefaultRoot: settings.annotateDefaultRoot, annotateArchive: "", annotateCleanup: ""
@@ -3497,6 +3497,15 @@
 
   var AC = null, MASTER = null, COMP = null;
 
+  /* 5.10.14：整体音量压到原来的 1/5。
+     滑块上的 100% 现在等于旧体系的 20%——教室里的提示音按原来的音量实在太响。
+     想再调小声，往下拉滑块即可，比例关系不变。 */
+  var VOL_SCALE = 0.2;
+  function volGain() {
+    var v = (settings && settings.volume != null) ? settings.volume : 0.3;
+    return v * VOL_SCALE;
+  }
+
   function audio() {
     if (!AC) {
       var ACtor = window.AudioContext || window.webkitAudioContext;
@@ -3510,12 +3519,12 @@
       COMP.attack.value = 0.003;
       COMP.release.value = 0.16;
       MASTER = AC.createGain();
-      MASTER.gain.value = settings.volume;
+      MASTER.gain.value = volGain();
       MASTER.connect(COMP);
       COMP.connect(AC.destination);
     }
     if (AC.state === "suspended") AC.resume();
-    if (MASTER) MASTER.gain.value = settings.volume;
+    if (MASTER) MASTER.gain.value = volGain();
     return AC;
   }
 
@@ -4801,7 +4810,7 @@
     }
     renderAnnoRoot();
     if (typeof st.multi === "number") multiCount = Math.max(1, Math.min(MAX_PICK, st.multi));
-    if (MASTER) MASTER.gain.value = settings.volume;
+    if (MASTER) MASTER.gain.value = volGain();
     document.body.classList.toggle("big", settings.big);
     // 小屏模式走极简：只留抽选结果 / 倒计时数字，点一下才显示其余界面
     document.body.classList.toggle("mini", !settings.big);
@@ -4866,7 +4875,7 @@
           "已就绪", "系统");
       });
 
-      var ver = (msg && msg.version) || "5.10.13";
+      var ver = (msg && msg.version) || "5.10.18";
       APP_VER = ver;   // 日志里带上产生记录时的版本
       document.getElementById("aboutVer").textContent = "版本 " + ver;
       document.getElementById("aboutVer2").textContent = ver;
