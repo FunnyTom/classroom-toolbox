@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="assets/icon-512.png" width="120" alt="课堂工具箱">
 </p>
 
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="版本" src="https://img.shields.io/badge/version-5.10.12-5b5be0">
+  <img alt="版本" src="https://img.shields.io/badge/version-5.10.13-5b5be0">
   <img alt="平台" src="https://img.shields.io/badge/platform-Windows%207%2B-4f46e5">
   <img alt="运行时" src="https://img.shields.io/badge/.NET-Framework%204.8-512bd4">
   <img alt="体积" src="https://img.shields.io/badge/installer-650%20KB-10b981">
