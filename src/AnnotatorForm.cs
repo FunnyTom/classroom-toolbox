@@ -487,13 +487,14 @@ namespace ClassPicker
             using (var g = Graphics.FromImage(bmp))
             {
                 if (_base != null) g.DrawImageUnscaled(_base, 0, 0);
-                g.DrawImageUnscaled(_inkLayer, 0, 0);
+                // 5.10.13：与屏幕一致——图块在下、笔迹在上
                 foreach (var m in _moves)
                 {
                     if (m.Patch == null) continue;
                     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g.DrawImage(m.Patch, m.Dest);
                 }
+                g.DrawImageUnscaled(_inkLayer, 0, 0);
             }
             return bmp;
         }
@@ -649,12 +650,27 @@ namespace ClassPicker
                     foreach (var m in _moves)
                     {
                         if (m.Poly == null || m.Poly.Length < 3) continue;
+                        /* 5.10.13：只掏空「原位置里、图块已经离开的那部分」。
+                           图块此刻占着的地方不能掏——小幅拖动时新旧位置会重叠，
+                           在重叠区写的新笔迹会被当成"原位置的残留"清掉，
+                           同样表现为"在这块上写字不显示"。 */
                         using (var p = new GraphicsPath())
                         using (var b = new SolidBrush(Color.Transparent))
                         {
                             p.AddPolygon(m.Poly);
                             p.CloseFigure();
-                            _inkG.FillPath(b, p);
+                            using (var rg = new Region(p))
+                            {
+                                if (m.Dest.Width > 0.5f && m.Dest.Height > 0.5f)
+                                {
+                                    using (var dp = new GraphicsPath())
+                                    {
+                                        dp.AddRectangle(Rectangle.Round(m.Dest));
+                                        using (var dr = new Region(dp)) rg.Exclude(dr);
+                                    }
+                                }
+                                _inkG.FillRegion(b, rg);
+                            }
                         }
                     }
                 }
@@ -1174,12 +1190,12 @@ namespace ClassPicker
 
                     g.TranslateTransform(-bbox.X, -bbox.Y);
                     if (_base != null) g.DrawImageUnscaled(_base, 0, 0);
-                    g.DrawImageUnscaled(_inkLayer, 0, 0);
                     for (int i = 0; i < _moves.Count; i++)
                     {
                         var mo = _moves[i];
                         if (mo.Patch != null) g.DrawImage(mo.Patch, mo.Dest);
                     }
+                    g.DrawImageUnscaled(_inkLayer, 0, 0);
                 }
             }
             catch
@@ -1662,6 +1678,86 @@ namespace ClassPicker
             for (int i = 1; i <= 2; i++) AddLassoPoint(new Point(1450, 310 - i * 5));
             bag.Add("tiny=" + (_moves.Count == m3 && _lassoing ? "ok" : "FAIL(m=" + _moves.Count + ",lassoing=" + _lassoing + ")"));
             _lassoing = false; _lasso.Clear();
+
+            /* 5.10.13 修复回归：图块上写的新笔迹必须看得见。
+               以前图块画在笔迹层之上，搬过来的那块钱内容会把后写的笔记整块盖住，
+               老师看到的就是"在这块上面写字不显示"。 */
+            MoveObj inkTarget = null;
+            foreach (var m in _moves)
+            {
+                if (m.Patch == null || m.Patch.Width < 8 || m.Patch.Height < 8) continue;
+                // 只挑中心不透明的图块：环形图块的孔洞会把这个用例变成假通过
+                if (m.Patch.GetPixel(m.Patch.Width / 2, m.Patch.Height / 2).A > 200) { inkTarget = m; break; }
+            }
+            if (inkTarget != null)
+            {
+                /* 把图块挪到右侧空白区再测：原位置那片被「原位掏空」清了，
+                   如果图块压在原位置上，新笔迹会被掏空逻辑吃掉，测不出真实层次。 */
+                inkTarget.Dest = new RectangleF(1500, 300, inkTarget.Dest.Width, inkTarget.Dest.Height);
+                RebuildInk();
+
+                float cx = inkTarget.Dest.X + inkTarget.Dest.Width / 2;
+                float cy = inkTarget.Dest.Y + inkTarget.Dest.Height / 2;
+                var over = new Stroke { Color = Color.FromArgb(255, 220, 30, 30), Width = 10 };
+                over.Points.Add(new PointF(cx - 30, cy));
+                over.Points.Add(new PointF(cx + 30, cy));
+                _strokes.Add(over);
+                RebuildInk();
+
+                bool seen = false;
+                using (var c = Compose())
+                {
+                    int ix = (int)cx, iy = (int)cy;
+                    if (ix > 0 && iy > 0 && ix < c.Width && iy < c.Height)
+                    {
+                        var hit = c.GetPixel(ix, iy);
+                        seen = hit.R > 160 && hit.G < 110 && hit.B < 110;
+                    }
+                }
+                bag.Add("inkover=" + (seen ? "ok" : "FAIL(被图块盖住)"));
+
+                _strokes.Remove(over);
+                RebuildInk();
+
+                /* 重叠场景：把图块只挪 20px 压回原位置附近，重叠区写的新笔迹也必须可见。
+                   这条专门盯「掏空把新笔迹吃掉」——小幅拖动最容易踩到。 */
+                float pminX = float.MaxValue, pminY = float.MaxValue, pmaxX = float.MinValue, pmaxY = float.MinValue;
+                foreach (var pt in inkTarget.Poly)
+                {
+                    if (pt.X < pminX) pminX = pt.X;
+                    if (pt.Y < pminY) pminY = pt.Y;
+                    if (pt.X > pmaxX) pmaxX = pt.X;
+                    if (pt.Y > pmaxY) pmaxY = pt.Y;
+                }
+                float pw = Math.Max(30, pmaxX - pminX), ph = Math.Max(30, pmaxY - pminY);
+                inkTarget.Dest = new RectangleF(pminX + 20, pminY + 20, pw, ph);
+                RebuildInk();
+
+                float ox = pminX + pw / 2 + 20, oy = pminY + ph / 2 + 20;
+                var over2 = new Stroke { Color = Color.FromArgb(255, 30, 160, 30), Width = 10 };
+                over2.Points.Add(new PointF(ox - 25, oy));
+                over2.Points.Add(new PointF(ox + 25, oy));
+                _strokes.Add(over2);
+                RebuildInk();
+
+                bool seen2 = false;
+                using (var c2 = Compose())
+                {
+                    int jx = (int)ox, jy = (int)oy;
+                    if (jx > 0 && jy > 0 && jx < c2.Width && jy < c2.Height)
+                    {
+                        var hit2 = c2.GetPixel(jx, jy);
+                        seen2 = hit2.G > 130 && hit2.R < 110;
+                    }
+                }
+                bag.Add("overlap=" + (seen2 ? "ok" : "FAIL(重叠区被掏空)"));
+                _strokes.Remove(over2);
+                RebuildInk();
+            }
+            else
+            {
+                bag.Add("inkover=skip");
+            }
 
             _sel = null;
             return "region[" + string.Join(",", bag.ToArray()) + "]";
@@ -2216,11 +2312,14 @@ namespace ClassPicker
                 }
                 else g.DrawImage(_base, clip, clip, GraphicsUnit.Pixel);
             }
+            /* 5.10.13 修复：图块必须画在笔迹层【之下】。
+               原来画在上面（注释说"不能被后画的笔迹压住"），结果搬过来的那块内容
+               会把之后写上去的笔记整块盖住——老师看到的就是"在这块上写字不显示"。
+               现在的层次是：底图 → 图块（纸条）→ 全部笔迹，笔记永远在最上面。 */
+            if (_moves.Count > 0) DrawMoveLayer(g);
+
             if (full) g.DrawImageUnscaled(_inkLayer, 0, 0);
             else g.DrawImage(_inkLayer, clip, clip, GraphicsUnit.Pixel);
-
-            // 搬走的图块画在笔迹层之上：它已经"离开"原位置，不能再被后画的笔迹压住
-            if (_moves.Count > 0) DrawMoveLayer(g);
 
             // 只画"还没定型"的尾巴：已定型段早就在笔迹层上了，重画既加深描边又浪费帧时间
             if (_current != null && _current.Points.Count > 1)
