@@ -88,7 +88,7 @@ namespace ClassPicker
         internal readonly int[] Widths = { 4, 7, 11 };
 
         private int _colorIndex;
-        private int _widthIndex = 0;      // 默认最细（4px）；用户选过就记住上次那一档
+        private int _widthIndex = 1;      // 5.10.14：默认中等（7px）；用户选过就记住上次那一档
 
         /// <summary>橡皮擦模式（5.6.0）：正擦整条笔画 / 区域擦除（方块走过哪里擦哪里）。</summary>
         internal enum EraseMode { None = 0, Stroke = 1, Region = 2 }
@@ -638,44 +638,9 @@ namespace ClassPicker
             if (_current != null) _current.Committed = 0;
             foreach (var kv in _live) kv.Value.Committed = 0;
 
-            /* 5.8.6：被搬走的区域在笔迹层上也要掏空。
-               这里用的是和「图块裁剪」「原位白化」完全相同的多边形，
-               因此笔记跨过选区边界时会被同一条边界切开，不会露在原来位置上。 */
-            if (_moves.Count > 0)
-            {
-                var oldMode = _inkG.CompositingMode;
-                _inkG.CompositingMode = CompositingMode.SourceCopy;
-                try
-                {
-                    foreach (var m in _moves)
-                    {
-                        if (m.Poly == null || m.Poly.Length < 3) continue;
-                        /* 5.10.13：只掏空「原位置里、图块已经离开的那部分」。
-                           图块此刻占着的地方不能掏——小幅拖动时新旧位置会重叠，
-                           在重叠区写的新笔迹会被当成"原位置的残留"清掉，
-                           同样表现为"在这块上写字不显示"。 */
-                        using (var p = new GraphicsPath())
-                        using (var b = new SolidBrush(Color.Transparent))
-                        {
-                            p.AddPolygon(m.Poly);
-                            p.CloseFigure();
-                            using (var rg = new Region(p))
-                            {
-                                if (m.Dest.Width > 0.5f && m.Dest.Height > 0.5f)
-                                {
-                                    using (var dp = new GraphicsPath())
-                                    {
-                                        dp.AddRectangle(Rectangle.Round(m.Dest));
-                                        using (var dr = new Region(dp)) rg.Exclude(dr);
-                                    }
-                                }
-                                _inkG.FillRegion(b, rg);
-                            }
-                        }
-                    }
-                }
-                finally { _inkG.CompositingMode = oldMode; }
-            }
+            /* 5.10.14：这里不再按选区掏空笔迹层。
+               搬移时已经把选区内的笔迹从 _strokes 里切走（见 CarveStrokes），
+               笔迹层里本来就不该有它们；再掏空只会把之后新写的笔记一起清掉。 */
 
             if (partial) _inkG.ResetClip();
 
@@ -1219,6 +1184,10 @@ namespace ClassPicker
             }
             catch { }
 
+            /* 选区内的笔迹已经合成进图块了，从笔迹表里切走：
+               否则它们会在原位置被"掏空"抵消、又和图块内容重复一份。 */
+            try { CarveStrokes(path); } catch { }
+
             // 之前搬过的图块若落进新选区：内容已并进新图块，原图块把这块抹掉，避免重复出现
             for (int i = _moves.Count - 1; i >= 0; i--)
             {
@@ -1242,6 +1211,99 @@ namespace ClassPicker
             path.Dispose();
 
             RebuildInk();
+        }
+
+        /// <summary>
+        /// 5.10.14：把选区内的笔迹从 _strokes 里切掉——它们已经合成进图块了。
+        ///
+        /// 以前的做法是"每次重绘都按选区把笔迹层掏空"，代价是原位置永远写不上字：
+        /// 搬走后再在那儿写，新笔迹一落层就被当成"原位置的残留"清掉，
+        /// 落在选区边界外的点留下来、边界内的消失，于是看起来是断续的。
+        /// 改成只在搬移这一刻切一次，之后原位置就是一块普通的白纸。
+        /// </summary>
+        private void CarveStrokes(GraphicsPath polyInScreen)
+        {
+            if (_strokes.Count == 0) return;
+
+            var box = polyInScreen.GetBounds();
+            var kept = new List<Stroke>(_strokes.Count);
+
+            foreach (var s in _strokes)
+            {
+                List<List<PointF>> outside = StrokeOutside(s, polyInScreen, box);
+                if (outside.Count == 0) continue;      // 整条都在选区里：已进图块
+
+                bool whole = outside.Count == 1 && outside[0].Count == s.Points.Count;
+                if (whole) { kept.Add(s); continue; }  // 整条都在外面：原样保留
+
+                foreach (var seg in outside)
+                {
+                    if (seg.Count < 2) continue;
+                    var ns = new Stroke { Color = s.Color, Width = s.Width };
+                    ns.Points.AddRange(seg);
+                    kept.Add(ns);
+                }
+            }
+
+            _strokes.Clear();
+            _strokes.AddRange(kept);
+        }
+
+        /// <summary>把一条笔迹按"多边形内/外"切成若干段，只返回选**区外**的部分。</summary>
+        private static List<List<PointF>> StrokeOutside(Stroke s, GraphicsPath poly, RectangleF box)
+        {
+            var result = new List<List<PointF>>();
+            List<PointF> cur = null;
+            bool prevIn = Inside(poly, box, s.Points[0]);
+
+            for (int i = 0; i < s.Points.Count; i++)
+            {
+                var p = s.Points[i];
+                bool inside = Inside(poly, box, p);
+
+                if (i > 0 && inside != prevIn)
+                {
+                    var edge = EdgePoint(poly, box, s.Points[i - 1], p);
+                    if (prevIn)
+                    {
+                        cur = new List<PointF> { edge, p };       // 内 → 外：开新段
+                    }
+                    else if (cur != null)
+                    {
+                        cur.Add(edge);                            // 外 → 内：收尾
+                        if (cur.Count >= 2) result.Add(cur);
+                        cur = null;
+                    }
+                }
+                else if (!inside)
+                {
+                    if (cur == null) cur = new List<PointF>();
+                    cur.Add(p);
+                }
+
+                prevIn = inside;
+            }
+
+            if (cur != null && cur.Count >= 2) result.Add(cur);
+            return result;
+        }
+
+        private static bool Inside(GraphicsPath poly, RectangleF box, PointF p)
+        {
+            // 先过包围盒：绝大多数点不用调 GDI+
+            return box.Contains(p) && poly.IsVisible(p);
+        }
+
+        /// <summary>二分求两点的连线与多边形边界的交点，避免切口差出好几个像素。</summary>
+        private static PointF EdgePoint(GraphicsPath poly, RectangleF box, PointF a, PointF b)
+        {
+            for (int k = 0; k < 8; k++)
+            {
+                var mid = new PointF((a.X + b.X) / 2f, (a.Y + b.Y) / 2f);
+                if (Inside(poly, box, mid) == Inside(poly, box, a)) a = mid;
+                else b = mid;
+            }
+            return new PointF((a.X + b.X) / 2f, (a.Y + b.Y) / 2f);
         }
 
         private static bool RectInsidePath(GraphicsPath path, RectangleF r)
@@ -1753,11 +1815,95 @@ namespace ClassPicker
                 bag.Add("overlap=" + (seen2 ? "ok" : "FAIL(重叠区被掏空)"));
                 _strokes.Remove(over2);
                 RebuildInk();
+
+                /* 5.10.14 核心回归：把图块挪走，在**原位置**写一笔，整条必须连续可见。
+                   以前每次重绘都按选区掏空笔迹层，新笔记一落层就被清掉，
+                   选区内的点消失、区外的点留下——看到的就是断续。 */
+                inkTarget.Dest = new RectangleF(1500, 260, pw, ph);
+                RebuildInk();
+
+                float rx = pminX + pw / 2, ry = pminY + ph / 2;
+                var back = new Stroke { Color = Color.FromArgb(255, 30, 60, 200), Width = 8 };
+                back.Points.Add(new PointF(rx - 40, ry));
+                back.Points.Add(new PointF(rx + 40, ry));
+                _strokes.Add(back);
+                RebuildInk();
+
+                int seenN = 0, totalN = 0;
+                using (var c3 = Compose())
+                {
+                    for (int k = -40; k <= 40; k += 10)
+                    {
+                        int gx = (int)(rx + k), gy = (int)ry;
+                        if (gx <= 0 || gy <= 0 || gx >= c3.Width || gy >= c3.Height) continue;
+                        totalN++;
+                        var q3 = c3.GetPixel(gx, gy);
+                        if (q3.B > 140 && q3.R < 120) seenN++;
+                    }
+                }
+                bag.Add("rewrite=" + (totalN > 0 && seenN == totalN ? "ok" : "FAIL(" + seenN + "/" + totalN + ")"));
+                _strokes.Remove(back);
+                RebuildInk();
+
+                // 选区内的笔迹应该已经被切走（内容进了图块），不能两边各留一份
+                int leftInside = 0;
+                using (var ap = new GraphicsPath())
+                {
+                    ap.AddPolygon(inkTarget.Poly);
+                    ap.CloseFigure();
+                    foreach (var st2 in _strokes)
+                    {
+                        if (st2.Points.Count == 0) continue;
+                        bool allIn = true;
+                        foreach (var pp in st2.Points) { if (!ap.IsVisible(pp)) { allIn = false; break; } }
+                        if (allIn) leftInside++;
+                    }
+                }
+                bag.Add("carve=" + (leftInside == 0 ? "ok" : "FAIL(" + leftInside + ")"));
             }
             else
             {
                 bag.Add("inkover=skip");
             }
+
+            /* 5.10.14 回归：选区里有笔迹时，图块必须把笔迹一起带走，原位置不能残留。
+               这条盯的是"圈选移动后笔记没跟着走"。 */
+            try
+            {
+                var ink2 = new Stroke { Color = Color.FromArgb(255, 200, 40, 40), Width = 12 };
+                ink2.Points.Add(new PointF(300, 700));
+                ink2.Points.Add(new PointF(420, 700));
+                _strokes.Add(ink2);
+                RebuildInk();
+
+                var square = new List<PointF>
+                {
+                    new PointF(280, 650), new PointF(450, 650),
+                    new PointF(450, 750), new PointF(280, 750)
+                };
+                CutRegion(square);
+
+                var mv = _moves[_moves.Count - 1];
+                bool inPatch = false;
+                if (mv.Patch != null)
+                {
+                    int yy = mv.Patch.Height / 2;
+                    for (int x = 0; x < mv.Patch.Width; x += 2)
+                    {
+                        var q = mv.Patch.GetPixel(x, Math.Min(yy, mv.Patch.Height - 1));
+                        if (q.R > 150 && q.G < 120 && q.B < 120) { inPatch = true; break; }
+                    }
+                }
+                bag.Add("carryink=" + (inPatch ? "ok" : "FAIL(图块里没有笔迹)"));
+
+                bool gone = true;
+                foreach (var st3 in _strokes)
+                {
+                    if (st3.Points.Count > 0 && Math.Abs(st3.Points[0].Y - 700) < 6) { gone = false; break; }
+                }
+                bag.Add("srcgone=" + (gone ? "ok" : "FAIL(原位置还留着)"));
+            }
+            catch (Exception ex) { bag.Add("carryink=EX " + ex.Message); }
 
             _sel = null;
             return "region[" + string.Join(",", bag.ToArray()) + "]";
@@ -2105,6 +2251,64 @@ namespace ClassPicker
         }
 
         /// <summary>
+        /// 5.10.16 回归：桌面「课堂批注」快捷方式。
+        /// 用临时目录当"桌面"，不碰用户真实桌面。验证：首次创建、二次不重复、目标变了不覆盖、能读回目标。
+        /// </summary>
+        private string TestShortcut()
+        {
+            var bag = new List<string>();
+            string desk = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ctb-lnk-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            string tgt1 = System.IO.Path.Combine(desk, "target1");
+            string tgt2 = System.IO.Path.Combine(desk, "target2");
+            try
+            {
+                System.IO.Directory.CreateDirectory(desk);
+                string note;
+
+                bool a = DesktopShortcut.EnsureIn(desk, tgt1, out note);
+                bag.Add("create=" + (a ? "ok" : "FAIL(" + note + ")"));
+
+                bool b = DesktopShortcut.EnsureIn(desk, tgt1, out note);
+                bag.Add("again=" + (!b ? "ok" : "FAIL(重复创建)"));
+
+                bool c = DesktopShortcut.EnsureIn(desk, tgt2, out note);
+                bag.Add("keep=" + (!c ? "ok" : "FAIL(被覆盖)"));
+
+                string got = DesktopShortcut.ReadTarget(System.IO.Path.Combine(desk, DesktopShortcut.Name + ".lnk"));
+                bool okT = !string.IsNullOrEmpty(got)
+                    && string.Equals(System.IO.Path.GetFullPath(got), System.IO.Path.GetFullPath(tgt1),
+                        StringComparison.OrdinalIgnoreCase);
+                bag.Add("target=" + (okT ? "ok" : "FAIL(" + (got ?? "null") + ")"));
+
+                // 文件夹本身的图标：desktop.ini + 目录 ReadOnly 属性
+                string annodir = System.IO.Path.Combine(desk, "annofolder");
+                System.IO.Directory.CreateDirectory(annodir);
+                string icoSrc = System.IO.Path.Combine(
+                    System.IO.Path.GetDirectoryName(System.Windows.Forms.Application.ExecutablePath) ?? "", "anno.ico");
+                string fnote;
+                bool f = FolderIcon.Apply(annodir, icoSrc, out fnote);
+                bool iniOk = System.IO.File.Exists(System.IO.Path.Combine(annodir, "desktop.ini"));
+                bool attrOk = (System.IO.File.GetAttributes(annodir) & System.IO.FileAttributes.ReadOnly) != 0;
+                bag.Add("folderico=" + (f && iniOk && attrOk ? "ok" : "FAIL(" + fnote + ")"));
+            }
+            catch (Exception ex) { bag.Add("EX " + ex.Message); }
+            finally
+            {
+                try
+                {
+                    foreach (var d in new[] { System.IO.Path.Combine(desk, "annofolder"), desk })
+                        if (System.IO.Directory.Exists(d)) System.IO.File.SetAttributes(d, System.IO.FileAttributes.Directory);
+                    System.IO.Directory.Delete(desk, true);
+                }
+                catch { }
+            }
+
+            string real = DesktopShortcut.DesktopDir();
+            bag.Add("desk=" + (!string.IsNullOrEmpty(real) && System.IO.Directory.Exists(real) ? "ok" : "FAIL"));
+            return "lnk[" + string.Join(",", bag.ToArray()) + "]";
+        }
+
+        /// <summary>
         /// 联网自测：拿一个假版本 0.0.1 去问 GitHub，必然"有新版本"。
         /// 断网时输出 skip:xxx，不算失败——教室里断网是常态，不能因此报红。
         /// </summary>
@@ -2257,6 +2461,7 @@ namespace ClassPicker
             string up = TestUpdater();
             string sf = TestShapeFit();
             string un = TestUpdaterNet();
+            string lk = TestShortcut();
 
             SetMoveMode(true);
             var poly = new List<PointF>
@@ -2277,7 +2482,7 @@ namespace ClassPicker
             try
             {
                 var c = _base.GetPixel(Math.Min(_base.Width - 1, 300), Math.Min(_base.Height - 1, 400));
-                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + up + " | " + sf + " | " + un + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
+                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + up + " | " + sf + " | " + un + " | " + lk + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
                     " strokes=" + _strokes.Count + " basePx(300,400)=" + c.R + "," + c.G + "," + c.B + ",a" + c.A +
                     " baseSize=" + _base.Width + "x" + _base.Height +
                     " selDest=" + (_sel != null ? _sel.Dest.ToString() : "-");
