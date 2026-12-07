@@ -14,9 +14,9 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
     <DebugType>none</DebugType>
-    <Version>5.10.12</Version>
-    <AssemblyVersion>5.10.12.0</AssemblyVersion>
-    <FileVersion>5.10.12.0</FileVersion>
+    <Version>5.10.13</Version>
+    <AssemblyVersion>5.10.13.0</AssemblyVersion>
+    <FileVersion>5.10.13.0</FileVersion>
     <Product>课堂工具箱</Product>
     <AssemblyTitle>课堂工具箱</AssemblyTitle>
     <Company>汤姆</Company>
