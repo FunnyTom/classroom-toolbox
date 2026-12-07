@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -37,6 +37,19 @@ namespace ClassPicker
         public const uint MOD_NOREPEAT = 0x4000;
 
         public const int WM_HOTKEY = 0x0312;
+
+        /* 资源管理器图标缓存刷新（5.10.17）：改完 desktop.ini 立刻生效，
+           否则要等 shell 缓存过期才看到新图标。 */
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern void SHChangeNotify(int eventId, uint flags, string item1, IntPtr item2);
+
+        private const int SHCNE_UPDATEDIR = 0x00001000;
+        private const uint SHCNF_PATHW = 0x0005;
+
+        public static void RefreshShell(string path)
+        {
+            try { SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, path, IntPtr.Zero); } catch { }
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT { public int Left, Top, Right, Bottom; }
