@@ -152,13 +152,14 @@ namespace ClassPicker
         {
             State = AppState.Load();
 
-            /* 5.9.7：默认音量 20% —— 用户硬性规定（2026-12-02），保持简单：
-               老数据（volRev < 1）启动时一律改成 0.2，不做任何"保留用户自调值"的判断。 */
-            if (State.volRev < 1)
+            /* 5.10.15：默认音量改成 30%（2026-12-07 用户规定）。
+               沿用之前的做法：老数据一律迁到新默认值，不做"保留用户自调值"的判断。
+               volRev 升到 2，装过 5.9.7~5.10.14（volRev=1 / 20%）的机器也会跟着升上来。 */
+            if (State.volRev < 2)
             {
-                State.volRev = 1;
-                State.volume = 0.2;
-                try { Logger.Record("设置", "音量默认值迁移", "→ 20%", "硬性规定：默认音量必须 20%", "已迁移", "系统"); } catch { }
+                State.volRev = 2;
+                State.volume = 0.3;
+                try { Logger.Record("设置", "音量默认值迁移", "→ 30%", "默认音量改为 30%", "已迁移", "系统"); } catch { }
                 try { State.Save(); } catch { }
             }
 
@@ -364,6 +365,9 @@ namespace ClassPicker
 
             // 上次下好的更新包可能已被清理、或已经装过：启动时校一次，别留个死引用
             try { ValidatePendingUpdate(); } catch { }
+
+            // 5.10.16：装完新版本补一次桌面「课堂批注」快捷方式（已存在就不动）
+            try { ScheduleDesktopShortcut(); } catch { }
 
             // 启动 10 秒后查一次更新：有新版只在设置里提示，不弹窗打断上课
             ScheduleUpdateCheck();
@@ -1381,6 +1385,53 @@ namespace ClassPicker
                 { "owner", Updater.Owner },
                 { "auto", State != null && State.autoCheckUpdateOn }
             });
+        }
+
+        /// <summary>
+        /// 5.10.16：每次装完新版本，补一次桌面「课堂批注」快捷方式。
+        /// 延迟 3.5 秒执行——启动阶段别去碰 COM 和磁盘，容易和抓屏/WebView 抢时间。
+        /// </summary>
+        private void ScheduleDesktopShortcut()
+        {
+            if (State == null) return;
+            if (string.Equals(State.shortcutVer, Program.AppVersion, StringComparison.Ordinal)) return;
+
+            var t = new Timer { Interval = 3500 };
+            t.Tick += (s, e) =>
+            {
+                t.Stop();
+                t.Dispose();
+                try
+                {
+                    string root = AnnotateStore.ResolveRoot(State);
+
+                    string note;
+                    bool did = DesktopShortcut.Ensure(root, out note);
+                    Logger.Record("程序", "桌面快捷方式", DesktopShortcut.Name, note,
+                        did ? "已处理" : "未改动", "系统");
+
+                    // 5.10.17：顺手给文件夹本身也换图标（资源管理器里看到的那一个）
+                    try
+                    {
+                        string ico = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? "", "anno.ico");
+                        string fnote;
+                        bool fdid = FolderIcon.Apply(root, ico, out fnote);
+                        Logger.Record("程序", "文件夹图标", "课堂批注", fnote, fdid ? "已处理" : "未改动", "系统");
+                    }
+                    catch (Exception fex)
+                    {
+                        Logger.Record("程序", "文件夹图标", "课堂批注", "异常：" + fex.Message, "失败", "系统");
+                    }
+
+                    State.shortcutVer = Program.AppVersion;
+                    try { State.Save(); } catch { }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Record("程序", "桌面快捷方式", DesktopShortcut.Name, "异常：" + ex.Message, "失败", "系统");
+                }
+            };
+            t.Start();
         }
 
         /// <summary>记住批注笔的粗细档位（下次进批注还用这一支）。</summary>
