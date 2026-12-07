@@ -14,9 +14,9 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
     <DebugType>none</DebugType>
-    <Version>5.10.13</Version>
-    <AssemblyVersion>5.10.13.0</AssemblyVersion>
-    <FileVersion>5.10.13.0</FileVersion>
+    <Version>5.10.18</Version>
+    <AssemblyVersion>5.10.18.0</AssemblyVersion>
+    <FileVersion>5.10.18.0</FileVersion>
     <Product>课堂工具箱</Product>
     <AssemblyTitle>课堂工具箱</AssemblyTitle>
     <Company>汤姆</Company>
@@ -34,6 +34,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
@@ -48,6 +49,8 @@
     <None Remove="web\**" />
     <Content Include="web\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 快捷方式要引用独立的 ico 文件，不能只嵌进 exe；Link 让它落到输出根目录 -->
+    <None Include="assets\anno.ico" Link="anno.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
