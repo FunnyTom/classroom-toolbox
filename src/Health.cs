@@ -224,7 +224,11 @@ namespace ClassPicker
             int names = st != null && st.names != null ? st.names.Length : 0;
             int groups = st != null && st.groups != null ? st.groups.Length : 0;
             int picked = st != null && st.picked != null ? st.picked.Length : 0;
-            if (names > 0)
+            bool demo = st != null && st.demoList;
+            if (names > 0 && demo)
+                Add(l, "学生名单", "WARN", "示例名单 " + names + " 人（示例01…）",
+                    "这份是演示数据，不是真实学生；抽选前请「名单 → 导入 Excel」换成自己的名单");
+            else if (names > 0)
                 Add(l, "学生名单", "OK", names + " 人 · " + groups + " 个分组 · 已点 " + picked + " 人");
             else
                 Add(l, "学生名单", "WARN", "名单为空", "抽选没有内容可抽；先「设置 → 名单 → 导入 Excel」");
