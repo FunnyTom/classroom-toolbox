@@ -3011,6 +3011,7 @@ namespace ClassPicker
                 var a = ToStrings(v);
                 if (a != null) { namesSent = true; State.names = a; }
             }
+            if (patch.TryGetValue("demoList", out v)) State.demoList = ToBool(v, false);
             if (patch.TryGetValue("groups", out v)) State.groups = ToGroups(v);
             if (patch.TryGetValue("activeGroup", out v)) State.activeGroup = Convert.ToString(v) ?? "";
             if (patch.TryGetValue("noRepeat", out v)) State.noRepeat = ToBool(v, true);
