@@ -33,6 +33,11 @@ namespace ClassPicker
         public string[] names { get; set; }
         public string[] picked { get; set; }
 
+        /* 5.10.21：当前名单是不是「示例01…示例24」。
+           新手/演示用，导入或添加自己的名单时会自动置 false；
+           界面靠它显示橙色提示条，导出诊断包时也不会把示例当成真名单。 */
+        public bool demoList { get; set; }
+
         // 分组：组内点名用；activeGroup 为空串表示「全部」
         public Group[] groups { get; set; }
         public string activeGroup { get; set; }
