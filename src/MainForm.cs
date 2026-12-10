@@ -1376,6 +1376,7 @@ namespace ClassPicker
                 { "activeGroup", s.activeGroup },
                 { "noRepeat", s.noRepeat },
                 { "multi", s.multi },
+                { "demoList", s.demoList },
                 { "big", s.big },
                 { "alwaysOnTop", s.alwaysOnTop },
                 { "snap", s.snap },
