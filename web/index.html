@@ -126,6 +126,24 @@
   .hint .k{color:#7c83f0;font-weight:700}
   .hint.gone{display:none}
 
+  /* 首次使用引导（5.10.21）：名单为空时把"下一步"摊在抽选区，不让人去猜右上角 */
+  .hint-btns{display:none;margin-top:14px;gap:8px;justify-content:center;flex-wrap:wrap}
+  .hint-btns.show{display:flex}
+  .hint-btns .btn{min-height:38px;font-size:12.5px;padding:0 13px;border-radius:10px}
+  .hint-more{display:none;margin-top:10px;font-size:11px;color:#aab0c0;line-height:1.6}
+  .hint-more.show{display:block}
+
+  /* 示例名单提示条：橙色，一眼看出"这不是我的名单" */
+  .demobar{display:none;align-items:center;gap:8px;margin:4px 10px 0;padding:8px 10px;border-radius:10px;
+    background:#fff6e6;border:1px solid #ffe2b8;font-size:11px;color:#8a6a2f}
+  .demobar.show{display:flex}
+  .demobar b{color:#a4691b}
+  .db-dot{width:6px;height:6px;border-radius:50%;background:#f0a830;flex:none}
+  .db-txt{flex:1;min-width:0;line-height:1.5}
+  .db-btn{flex:none;border:0;background:#fff;color:#a4691b;border-radius:7px;padding:5px 9px;
+    font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(190,140,60,.25);font-family:inherit}
+  .db-btn:active{transform:translateY(1px)}
+
   .cards{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;gap:9px}
   .name-card{
     position:relative;width:100%;background:#fff;border:1px solid #edeff8;border-radius:14px;
@@ -800,6 +818,11 @@
   body.big .stage::before{inset:12px;border-radius:16px}
   body.big .hint .hl{font-size:24px}
   body.big .hint .hs{font-size:16px;margin-top:12px}
+  body.big .hint-btns{margin-top:22px;gap:12px}
+  body.big .hint-btns .btn{min-height:64px;font-size:19px;padding:0 22px;border-radius:16px}
+  body.big .hint-more{font-size:15px;margin-top:16px}
+  body.big .demobar{font-size:15px;padding:11px 14px;border-radius:14px}
+  body.big .db-btn{font-size:15px;padding:7px 13px;border-radius:10px}
   body.big .cards{gap:14px}
   body.big .name-card{padding:34px 18px;border-radius:20px}
   body.big .cards.single .name{font-size:min(var(--fs,118px),86cqw)}
@@ -998,11 +1021,23 @@
 
   <section class="view view-roll">
     <div class="gbar hide" id="gbar"></div>
+    <div class="demobar" id="demoBar">
+      <span class="db-dot"></span>
+      <span class="db-txt">当前是<b>示例名单</b>（示例01…示例24），导入自己的名单即可替换</span>
+      <button class="db-btn" id="demoImport">导入名单</button>
+      <button class="db-btn" id="demoClear">清空</button>
+    </div>
     <div class="stage" id="stage">
       <div class="scopetag" id="scopeTag"><i></i><span id="scopeTagText">全部学生</span></div>
       <div class="hint" id="hint">
         <p class="hl" id="hintTitle">准备就绪</p>
         <p class="hs" id="hintSub">点下方按钮开始抽选<br>「名单」可查看、导入学生</p>
+        <div class="hint-btns" id="hintBtns">
+          <button class="btn btn-ghost" id="hintImport">导入 Excel</button>
+          <button class="btn btn-ghost" id="hintPaste">粘贴名字</button>
+          <button class="btn btn-primary" id="hintDemo">载入 24 人示例</button>
+        </div>
+        <p class="hint-more" id="hintMore">没有名单也能用「计时」和「批注」，现在就能试</p>
       </div>
       <div class="cards" id="cards"></div>
     </div>
@@ -1054,7 +1089,7 @@
         <button class="fmeta" id="resetBtn">重置</button>
         <button class="fmeta" id="btnHelp" title="打开使用说明"><span class="hlbl">使用说明</span></button>
         <button class="fmeta" id="footAuthor" title="作者">作者：汤姆</button>
-        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.18</span></button>
+        <button class="fmeta" id="footVerBtn" title="当前版本">v<span id="footVer">5.10.21</span></button>
       </div>
     </div>
 
@@ -1446,7 +1481,7 @@
           <div class="sect-t">更新</div>
           <div class="row" data-ic="reset">
             <div class="rl">
-              <b>当前版本 <span id="updCur">v5.10.18</span></b>
+              <b>当前版本 <span id="updCur">v5.10.21</span></b>
               <em id="updState">还没检查过</em>
             </div>
             <button class="btn btn-ghost" id="updCheck" style="flex:none;min-height:34px;padding:0 12px;font-size:12px">检查更新</button>
@@ -1493,7 +1528,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn" id="setAbout">
-            <span class="grow">关于本软件<small id="setVerMini">v5.10.18</small></span>
+            <span class="grow">关于本软件<small id="setVerMini">v5.10.21</small></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="rowbtn danger" id="setRestore">
@@ -1516,12 +1551,12 @@
       <div class="about-hero">
         <div class="logo">课</div>
         <h2>课堂工具箱</h2>
-        <div class="ver" id="aboutVer">版本 5.10.18</div>
+        <div class="ver" id="aboutVer">版本 5.10.21</div>
       </div>
 
       <div class="sect">
         <div class="kv"><div class="k">创作者</div><div class="v">汤姆</div></div>
-        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.18</div></div>
+        <div class="kv"><div class="k">版本号</div><div class="v" id="aboutVer2">5.10.21</div></div>
         <div class="kv"><div class="k">运行内核</div><div class="v">WebView2 <em id="aboutWv"></em></div></div>
         <div class="kv"><div class="k">用途</div><div class="v">课堂教学 · 随机提问 · 计时</div></div>
       </div>
@@ -1554,115 +1589,91 @@
       <div class="helpwrap">
         <div class="help">
 
-        <h4><i></i>一、第一次打开</h4>
-        <p>装好后双击桌面「课堂工具箱」。平时屏幕上只有一个紫色小圆球，点一下它才展开窗口，不占地方。</p>
-        <div class="tip">窗口默认是<b>大屏模式</b>（534×685），站在触控一体机前用手指点也不会点错。关掉「大屏模式」就是<b>极简小窗</b>：窗口会自动贴合结果区，抽选页只显示姓名卡片，倒计时页只显示计时框，其它空白都没有；<b>点一下小窗</b>就放大成大屏模式做操作。窗口和字号都按屏幕物理像素固定，系统缩放改成 125% / 150% 也不会跟着放大或缩小。</div>
-        <div class="tip"><b>新装的电脑名单是空的</b>：点右上角「名单」先导入 Excel 或手动添加学生，有了名单「抽选一人」「抽选多人」才能点。<br>如果是升级安装（这台电脑以前装过），原来的名单会自动接着用，不用再导入。</div>
-
-        <h4><i></i>二、抽选学生</h4>
+        <h4><i></i>一、第一次用（30 秒上手）</h4>
+        <p>桌面双击「课堂工具箱」。屏幕上只有一颗紫色小球，<b>点一下</b>它才展开窗口，不占地方。</p>
         <ul>
-          <li><b>抽选一人</b>：点一下，名字滚动约 1 秒后定格，带彩色纸屑。</li>
-          <li><b>抽选多人</b>：弹出面板，用大大的「−」「+」选 1～10 人，按住加减号可连续调；一次抽出 N 个，同一次不会重复。</li>
-          <li><b>不重复</b>：默认开启，一轮里不会点到同一个人；底部「已点 3/74」是进度，点完自动开新一轮。</li>
-          <li><b>分组抽选</b>：分好组以后，窗口顶部会出现「全部 / 组名」按钮，点某个组，就只在这个组里抽人，进度也按这一组算。</li>
-          <li><b>当前抽的是谁，随时看得见</b>：抽选区左上角有一个小标签，写着「当前分组：普通组 · 6 人」；选「全部」时写「全部学生 · 74 人 · 普通组、学习小组」。打开「名单」时，顶部还会有一块范围说明——选中某个组时写明组名和本组人数、其余多少人不参与；选「全部」时把这次会涉及到的每个分组都列出来（如「涉及 2 个分组：普通组 6 人 · 学习小组 3 人；未分组 3 人」）。</li>
+          <li><b>先有名单</b>：还没有名单时，主界面中间会给出三个按钮——<b>导入 Excel</b>、<b>粘贴名字</b>、<b>载入 24 人示例</b>。想先看看效果就点示例，之后导入自己的名单，示例会自动撤掉。</li>
+          <li><b>再点名</b>：点「抽选一人」，名字滚动约 1 秒定格。</li>
+          <li><b>用完</b>：窗口右上角「—」收回小球。关掉窗口程序不退出，仍在右下角托盘待命。</li>
+        </ul>
+        <div class="tip">默认是<b>大屏模式</b>，站在一体机前用手指点也不会点错。想要更小：设置 → 窗口·悬浮球 → 关掉「大屏模式」，窗口缩成只显示结果的小窗，点一下它又放大回来。窗口尺寸和字号按屏幕物理像素固定，系统缩放改成 125% / 150% 也不会变形。</div>
+
+        <h4><i></i>二、点名（用得最多）</h4>
+        <ul>
+          <li><b>抽选一人</b>：点一下即可，带纸屑动画；动画和音效可以在设置里关。</li>
+          <li><b>抽选多人</b>：弹窗里用大号「−」「+」选 1～10 人，按住可连续加减；同一次不会重复。</li>
+          <li><b>不重复</b>：默认开启，一轮里不会点到同一个人。底部「已点 3/42」是进度，点完自动开新一轮；想提前重来点「重置」。</li>
+          <li><b>按组抽</b>：名单里分好组后，窗口顶部会出现「全部 / 组名」，点某个组就只在这个组里抽，进度也按这一组算。</li>
+          <li><b>当前范围看得见</b>：抽选区左上角常驻一个小标签，例如「当前分组：学习小组 · 6 人」，不用来回切页面确认。</li>
         </ul>
 
-        <div class="tip">抽选过程中（名单面板关着）看左上角那个小标签就够了，不用来回切换页面确认自己在哪一组。</div>
-
-        <h4><i></i>三、倒计时与考试计时</h4>
-        <p>切到「倒计时」页签，是上下两栏：第一栏<b>课堂</b>，常用时长 <b>3 / 5 / 8 分钟</b>；第二栏（浅黄底）<b>考试</b>，<b>75 / 120 / 150 分钟</b>。两栏最后都有一格「自定」，课堂的调 1–10 分钟，考试的调 1 分钟–8 小时。</p>
-        <p><b>课堂「自定」</b>：点开只有一个「−」一个「+」，一分钟一分钟地调（1–10 分钟），按住不放可以连续加减；调到 1 或 10 时对应的按钮会变灰。</p>
-        <p><b>考试「自定」</b>：点开是「时 : 分 : 秒」表盘。「时」按整小时加减；「分」「秒」各拆成十位、个位两列，<b>每一列上面一个 +、下面一个 −</b>——点分钟十位的 + 一次跳 10 分钟，点个位 + 一次跳 1 分钟，秒同理（10 秒 / 1 秒）。要 1 小时 25 分：点一下小时 +，再点两下分十位 +、五下分个位 +。想加就对 +、想减就对 −，互不干扰，按住不放会连跳。总时长限 <b>1 分钟 – 8 小时</b>，到顶或到底时相应按钮自动变灰；表盘下方实时显示「合计」，选好点「开始计时」即可，也可以暂停、继续、重置。</p>
-        <p><b>时分秒一起显示</b>：1 小时以上的时长按「时:分:秒」走，例如 120 分钟从 <b>02:00:00</b> 开始倒数，每一秒都在跳；3 / 5 / 8 分钟这种短时倒计时仍然只显示「分:秒」，字更大更醒目。数字大小会随窗口自动缩放，全屏时铺满屏幕。</p>
-        <p><b>全屏显示</b>：点倒计时页右下角「全屏」（或按 <b>F11</b>），窗口铺满整块屏幕，<b>黑底白字</b>只显示倒计时数字和右下角两个小胶囊——<b>暂停 / 继续</b> 和 <b>退出全屏</b>，预设、开始、重置、进度条全部不显示，学生看不到多余的东西。进全屏会自动开始倒计时，中途要暂停（比如临时讲两句、收发卷子）就点「暂停」，数字立刻定住、状态显示「已暂停」，再点「继续」接着走。按 <b>空格键</b> 也能暂停/继续，按 <b>Esc</b> 或点「退出全屏」回到原来的窗口大小。右下角这两个按钮 4 秒不动会自动变淡，鼠标一动或手指碰一下屏幕就恢复，不会挡着数字。</p>
-        <p>最后 3 秒各响一声「嘟」，一声比一声响：剩 3 秒低音量（0.18 秒）、剩 2 秒中音量（0.36 秒）、剩 1 秒高音量（0.36 秒）；归零时一声高音量「叮」，响 1 秒，明确告诉学生时间到了。<b>考试时长与课堂时长用的是同一套提示声</b>，听到的声音完全一样，只是结束语从「时间到！」变成「考试结束！」。音量在「设置 → 点名·计时 → 倒计时声音」里调，调的时候会试听。</p>
-        <p>两个「自定」按钮都会记住上次选的时长（精确到秒），下次点开还是那个数。</p>
-
-        <h4><i></i>四、名单：模板、导入、增删、分组</h4>
-        <p>点右上角「名单」按钮，上方显示「共 42 人 · 已点 3 人」，下面是名字，可上下滑动，点过的会变灰划掉。</p>
+        <h4><i></i>三、计时（课堂 / 考试）</h4>
+        <p>切到「倒计时」页签，上下两栏：<b>课堂</b> 3 / 5 / 8 分钟，<b>考试</b> 75 / 120 / 150 分钟。每栏最后一格「自定」可自己调——课堂 1～10 分钟，考试 1 分钟～8 小时（时 / 分 / 秒各有 +、−，按住连跳）。</p>
         <ul>
-          <li><b>下载模板（推荐先用它）</b>：设置 → 名单 → 导入与模板 → 下载 Excel 模板，或名单为空时点「下载模板」。模板自带使用说明和一个填好的示例，同一份表格里既有完整名单也有分组——<b>B 列起的表头就是组名</b>，在对应格子里打 √ 就表示这个学生在这个组。填好保存，再导入即可，名单和分组一次到位。</li>
-          <li><b>导入 Excel</b>：选 .xlsx / .xls / .csv。会自动认出「姓名」那一列，跳过序号、学号、性别、成绩；表头写「姓名」「学生姓名」都行，纯一列名字也行；重名自动去重，GBK 编码的 csv 也能读。表里带分组列时一并导入，组名直接取表头，不用再手动改名。</li>
-          <li><b>只导入分组</b>：名单 → 分组管理 → 「导入」。只重建分组，不动现有名单；文件里有、软件里没有的学生会自动加进名单；文件里没提到的旧分组会保留。</li>
-          <li><b>手动添加</b>：点「添加」，一行一个名字，也可以用空格、逗号、顿号隔开，一次能粘贴一整列，点「添加」即可。</li>
-          <li><b>逐个删除</b>：名字右上角的小「×」，点一下就删掉（删错了底部会弹「撤销」，7 秒内点一下就能找回）。</li>
-          <li><b>批量删除</b>：点「多选」，逐个点名字选中（再点一下取消），或点「全选」，然后点「删除 N」，确认即可。</li>
-          <li><b>分组</b>：点「分组管理」，可以新建分组（比如叫「普通组」）、重命名、删除；删除分组不会删掉学生。要把学生放进组：在「多选」里选好学生 → 点「移入分组」→ 选一个组。一个人只会待在一个组里。</li>
+          <li><b>显示</b>：1 小时以上按「时:分:秒」走；3 / 5 / 8 分钟这种短时段只显示「分:秒」，字更大更醒目。</li>
+          <li><b>结束提示</b>：最后 3 秒各响一声、一声比一声响；归零一声长「叮」，并显示「时间到！」（考试显示「考试结束！」）。</li>
+          <li><b>全屏投影</b>：点右下角「全屏」或按 <kbd>F11</kbd>，黑底白字只留数字和「暂停 / 退出全屏」两个小胶囊，学生看不到多余的东西；<kbd>空格</kbd> 暂停继续，<kbd>Esc</kbd> 退出全屏。</li>
+          <li><b>进批注也能看</b>：批注时右上角角标显示剩余时间，最后 1 分钟转黄、10 秒闪红。</li>
         </ul>
-        <div class="tip">在某个组的界面里点「添加」，新加的学生会自动进这个组，不用再单独移一次。<br>名单面板里的「导入 Excel」是整体导入：会替换现有名单和分组，「已点」记录清零，导入前会弹窗确认。<br><b>导入后会立刻存到本机</b>，下次打开软件自动读取，不会再退回示例名单。每次保存还会同步写一份纯文本备份「名单.txt」（和 state.json 在同一个文件夹，关于页能看到完整路径），万一设置文件被误删或写坏，可以用它恢复。</div>
+        <div class="tip">两个「自定」都会记住上次选的时长（精确到秒），下次打开还是那个数。提示音音量在 设置 → 点名·计时 → 倒计时声音 里调，调的时候会试听。</div>
 
-        <h4><i></i>五、设置里能改什么</h4>
+        <h4><i></i>四、讲台批注（在 PPT 上圈画）</h4>
+        <p>点顶栏「批注」→ 整屏抓图，扣在课件上直接写，批注时点名和计时照样能用。退出时自动存一张 JPG。</p>
         <ul>
-          <li><b>名单</b>：管理学生名单（增删 / 分组 / 选人）、导入 Excel 名单、下载 Excel 模板、清空已点记录</li>
-          <li><b>点名·计时</b>：抽选规则（不重复点名、默认抽选人数）、倒计时声音（提示音开关、音量）</li>
-          <li><b>窗口·悬浮球</b>：窗口（大屏模式、界面大小）、悬浮球（始终置顶、吸附边缘、贴边半隐）、启动（开机自动启动）</li>
-          <li><b>维护</b>：课堂批注（储存位置、选择文件夹、打开储存位置）、诊断（导出诊断包）、帮助（使用说明、关于）、其他（恢复默认设置、退出程序）</li>
-        </ul>
-        <div class="tip">顶栏右侧除「名单」外还有两个快捷图标：<b>大屏模式</b>（四角外扩图案）和 <b>始终置顶</b>（图钉图案），图标变成紫色表示已开启，点一下就能切换，和设置里的开关是同一个开关、状态同步。<br>窗口最下面那一行（和「重置」同一行）：<b>使用说明</b>点开就是本页，最右边一直显示当前版本号。</div>
-
-        <h4><i></i>六、小圆球怎么用</h4>
-        <ul>
-          <li>按住圆球拖到任意位置，松手自动吸附到最近的左 / 右屏幕边缘；</li>
-          <li>窗口在屏幕左边时，收起后小球停在左边；在右边时停在右边，跟着窗口走；</li>
-          <li>贴边后自动半隐，露出大半个球：手挪到屏幕边缘那一块或点它一下，球就自动探出来；再点一下才展开窗口（防误触）；</li>
-          <li>窗口右上角「—」收回成小球；</li>
-          <li><b>批注中点球</b>：弹出的就是点名界面本身——抽选、倒计时、名单、设置都能用，和批注前完全一样；
-            再点一次球（或按 <kbd>Esc</kbd>、「—」）收起面板继续批注；此时再点「批注」只提示"已经进入批注模式了"，不会重复抓屏；</li>
-          <li>刚启动时会完整露脸约 4 秒并轻轻呼吸两下，之后才贴边半隐。</li>
+          <li><b>笔</b>：六色，三档粗细（默认中等，选过会记住）；抬笔时<b>智能图形</b>会把手抖的直线、圆、矩形、三角形、菱形、五角星、箭头换成规整形状，认不出就原样保留，可在设置里关。</li>
+          <li><b>擦</b>：点一下在「笔画擦」「区域擦」之间切换；整只手掌按上去就是手掌擦。</li>
+          <li><b>移动</b>：点「移动」→ 圈住一块内容 → 拖动，拖右下圆点可缩放；该区域里的笔迹会跟着一起搬，原位置自动留白。</li>
+          <li><b>画圆</b>：点「画圆」→ 先点圆心 → 再点圆周上任意一点，即得整圆（拖的时候有半径预览）。</li>
+          <li><b>撤销 / 重做</b> 各 50 步；<b>清空</b> 是把滑块拖到最右。</li>
+          <li><b>存哪</b>：默认「图片\课堂批注\日期\」，文件名带时分；第二天自动把前一天的 JPG 合成一个 PDF；只保留最近 30 天，超期自动清理。</li>
         </ul>
 
-        <h4><i></i>七、界面内按键</h4>
+        <h4><i></i>五、悬浮球与窗口</h4>
         <ul>
-          <li><kbd>空格</kbd>　抽选一人 / 倒计时里是开始暂停</li>
-          <li><kbd>Esc</kbd>　收回小球（面板打开时是关闭面板）</li>
-        </ul>
-        <p><b>软件不注册任何全局快捷键。</b>展开、抽选、批注、计时全部能用手指点完，不会和输入法、截图工具、显卡面板抢键。</p>
-
-        <h4><i></i>八、托盘菜单（右键右下角小图标）</h4>
-        <p>展开窗口、抽选一人、抽选多人、学生名单、设置、只留小球、重置本轮、退出。关掉窗口程序不会退出，就在托盘里待命。</p>
-
-        <h4><i></i>九、诊断日志（自动记录 · 一键导出）</h4>
-        <p>软件会自动把关键操作与状态变化记下来，不用手动开启。入口只有一处：<b>设置 → 维护 → 导出诊断包（.zip）</b>。</p>
-        <div class="tip"><b>记哪些内容</b><br>
-        · 程序：启动（版本、构建时间、名单来源）、关闭、未捕获异常、WebView2 内核初始化与失败<br>
-        · 窗口：展开、收成小球、最小化、恢复、全屏、位置与尺寸变化<br>
-        · 悬浮球：创建 / 重建、显示、隐藏、贴边半隐、探头、拖动落位；每次都会带一行状态快照<br>
-        · 批注：进入（抓屏成败）、退出、批注中点球、恢复主界面<br>
-        · 计时：开始、暂停、继续、结束；抽选与名单变更也会记<br>
-        · 界面报错：脚本异常、未处理的 Promise 拒绝<br>
-        每条都带级别（INFO / WARN / ERROR）、时间（毫秒）、会话号、类别、动作、对象、详情、结果、来源、版本。</div>
-        <p><b>存在哪、留多久</b>：日志只存在本机 <b>%APPDATA%\课堂工具箱\logs\</b>，一天一个 <b>yyyy-MM-dd.jsonl</b>，每行一条 JSON，<b>只保留最近 5 天</b>，单日上限 8MB。</p>
-        <p><b>怎么导出</b>：设置 → 维护 → 「导出诊断包（.zip）」，默认存到桌面，文件名形如「课堂工具箱-诊断包-20261201-181500.zip」。文件分八段：概览与版本构建、运行环境（系统 / 硬件 / 内核 / 屏幕）、当前状态、配置快照、<b>功能自检（逐项 OK / 警告 / 失败，附处理建议）</b>、事件时间线（异常带完整堆栈）、异常聚合、自动诊断建议。</p>
-        <p><b>脱敏</b>：导出时自动把学生姓名替换成「张＊」、把用户名与电脑名替换成 &lt;用户&gt; / &lt;电脑&gt;、把个人目录缩成 %USERPROFILE%、把 IP 地址隐去，<b>可以直接上传</b>；本地日志文件本身不脱敏，只留在自己电脑上。</p>
-
-        <h4><i></i>十、课堂批注与自动归档</h4>
-        <ul>
-          <li><b>工具栏</b>：笔 / 擦（点一下在「笔画擦除」「区域擦除」之间切换）/ 移动 / 清空（滑块拖到最右全清）/ 撤销 / 重做 / 退出，每个键都带图标和小字；</li>
-          <li><b>移动</b>：点「移动」后用手指或鼠标画圈圈住笔迹，出现青色虚线框和右侧圆形把手；拖动图块即可移动，拖把手或双指捏合可缩放，原位置会留成白色空白；</li>
-          <li><b>自动截图</b>：只有真的画过或移动过，退出批注时才保存一张 JPG；一次批注只存一张，文件名固定为「课堂批注YYYY年MM月DD日HH时MM分.jpg」；</li>
-          <li><b>存放位置</b>：默认在「图片\课堂批注」，按日期建文件夹；可在 设置 → 维护 → 课堂批注 里改，修改只对之后的文件生效，已有文件不会被搬走；</li>
-          <li><b>跨天合并</b>：到了第二天，软件自动把前一天日期文件夹里的 JPG 合并成一个 PDF（放在同一文件夹）；空文件夹跳过，合并失败会保留全部原图，并在设置页和诊断日志里留下状态；</li>
-          <li><b>自动清理</b>：每天检查一次，只保留最近 30 天的批注文件；超过 30 天的日期文件夹会连同里面的 JPG / PDF 一起删除，腾出硬盘空间。</li>
+          <li>按住小球拖到任意位置，松手吸附到最近的左 / 右边缘；贴边后自动半隐，手伸到屏幕边缘或点它一下才探出来，再点一下才展开（防误触）。</li>
+          <li>窗口右上角「—」收回小球；点球展开。窗口在左边时球停左边，在右边时停右边。</li>
+          <li>顶栏右侧两个图标：<b>大屏模式</b>（四角外扩）和<b>始终置顶</b>（图钉），变紫就是开着，点一下即可切换，和设置里是同一个开关。</li>
         </ul>
 
-        <h4><i></i>十一、换到别的电脑 / 升级</h4>
+        <h4><i></i>六、名单：导入、增删、分组</h4>
         <ul>
-          <li>把安装包拷过去装一次即可，装完默认开机自启；</li>
-          <li>名单和设置只存在本机，<b>新电脑装完名单是空的</b>，重新导入一次 Excel 或手动添加；</li>
-          <li>老电脑直接装新版覆盖旧版就行，原来的名单、分组、已点记录都会保留，不用再导入；</li>
-          <li><b>5.4.0 起软件改名叫「课堂工具箱」</b>（以前叫「点名计时」「随机点名」）：安装时会自动清掉旧名字的图标、安装目录和开机自启项，名单、分组、设置、日志也会自动搬到新目录（<b>%APPDATA%\课堂工具箱</b>），不用手动迁移；</li>
-          <li>这台机器需要 Windows 10 及以上，且带 Microsoft Edge（Win10 1803 之后基本都自带）。</li>
+          <li><b>导入 Excel</b>：支持 .xlsx / .xls / .csv。自动认出「姓名」那一列，跳过序号、学号、性别、成绩；重名自动去重，姓名为空或备注行自动跳过；表里带分组（B 列起的表头就是组名，对应格子打 √）会一起导入。</li>
+          <li><b>模板</b>：设置 → 名单 → 下载 Excel 模板，模板自带示例和填法说明，名单和分组一次填完。</li>
+          <li><b>加人</b>：「添加」里一行一个名字，也可用空格 / 逗号 / 顿号隔开，能整列粘贴。</li>
+          <li><b>删人</b>：点名字右上角「×」，删错了底部有「撤销」（7 秒内有效）；批量删用「多选」选好再点「删除 N」。</li>
+          <li><b>分组</b>：「分组管理」里新建 / 重命名 / 删除（删组不删人）；「多选」选好学生 →「移入分组」，一人只在一个组里。</li>
+          <li><b>示例名单</b>：「载入 24 人示例」给的是 示例01…示例24 的演示数据（分两个示例组），顶部会有橙色提示条，随时可点「清空」；导入真名单或添加名字前也会先问一句。</li>
+        </ul>
+        <div class="tip">「导入 Excel」是<b>整体替换</b>名单和分组，会把「已点」记录清零，导入前有确认框。导入后立刻存到本机，下次打开自动读取。</div>
+
+        <h4><i></i>七、设置里能改什么</h4>
+        <ul>
+          <li><b>名单</b>：增删 / 分组 / 导入 Excel / 下载模板 / 清空已点记录</li>
+          <li><b>点名·计时</b>：不重复点名、默认抽选人数、提示音与音量</li>
+          <li><b>窗口·悬浮球</b>：大屏模式、始终置顶、贴边半隐、开机自动启动</li>
+          <li><b>维护</b>：批注存档位置（可改、可打开）、导出诊断包、使用说明、恢复默认设置、退出程序</li>
         </ul>
 
-        <h4><i></i>十二、遇到问题</h4>
+        <h4><i></i>八、按键与托盘（低频）</h4>
+        <p>软件<b>不注册任何全局快捷键</b>，全部操作用手指点完，不会和输入法、截图工具、显卡面板抢键。窗口内只有两个键：<kbd>空格</kbd> 抽选一人 / 计时暂停继续，<kbd>Esc</kbd> 收回小球（面板打开时是关闭面板）。</p>
+        <p>右键右下角托盘小图标：展开窗口、抽选一人、抽选多人、学生名单、设置、只留小球、重置本轮、退出。</p>
+
+        <h4><i></i>九、换电脑 / 升级（低频）</h4>
         <ul>
-          <li>倒计时没声音：检查系统音量、扬声器设备，以及是否静音；</li>
-          <li>窗口没浮在 PPT 上面：到「设置 → 窗口·悬浮球 → 始终置顶」确认是开着的；</li>
-          <li>位置不顺手：按住圆球拖到顺手的角落，它会记住。</li>
+          <li><b>升级</b>：直接装新版覆盖，名单、分组、已点记录、设置全部保留。发现新版会在后台自动下载，<b>关闭软件时</b>才静默安装，上课中途不会重启。</li>
+          <li><b>换新电脑</b>：装完名单是空的，重新导入一次 Excel 即可（名单只存本机，不上传）。</li>
+          <li>需要 Windows 10 及以上，并带 Microsoft Edge（Win10 1803 之后基本都自带）。</li>
         </ul>
 
-        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.18</span> · 汤姆</p>
+        <h4><i></i>十、出问题怎么办</h4>
+        <ul>
+          <li>没声音：先看系统音量和是否静音，再确认 设置 → 点名·计时 → 倒计时声音 是开的。</li>
+          <li>窗口没盖在 PPT 上：设置 → 窗口·悬浮球 → 始终置顶。</li>
+          <li>位置不顺手：按住小球拖到顺手的角落，它会记住。</li>
+          <li>其它异常：设置 → 维护 → <b>导出诊断包</b>，生成一个 zip（自动隐去姓名、用户名、电脑名和 IP，可直接发送），里面有自检结果和异常堆栈。</li>
+        </ul>
+
+        <p style="text-align:center;color:#b8bece;font-size:11px;margin-top:18px">课堂工具箱 v<span id="helpVer">5.10.21</span> · 汤姆</p>
         </div>
       </div>
     </div>
@@ -1821,6 +1832,14 @@
   var btnSelCancel= document.getElementById("btnSelCancel");
   var hintTitle   = document.getElementById("hintTitle");
   var hintSub     = document.getElementById("hintSub");
+  var hintBtns    = document.getElementById("hintBtns");
+  var hintMore    = document.getElementById("hintMore");
+  var demoBar     = document.getElementById("demoBar");
+  var hintImport  = document.getElementById("hintImport");
+  var hintPaste   = document.getElementById("hintPaste");
+  var hintDemo    = document.getElementById("hintDemo");
+  var demoImport  = document.getElementById("demoImport");
+  var demoClear   = document.getElementById("demoClear");
 
   var sheetAdd      = document.getElementById("sheetAdd");
   var addNames      = document.getElementById("addNames");
@@ -1872,7 +1891,7 @@
      这里只负责组装一条记录，落盘交给宿主追加到
      %APPDATA%\课堂工具箱\logs\yyyy-MM-dd.jsonl（每行一条 JSON），只保留最近 5 天。
      导出入口只剩「导出诊断包」：宿主侧会把这些记录连同环境、状态、异常堆栈拼成 .log 并打成一个 zip。 */
-  var APP_VER = "5.10.18";
+  var APP_VER = "5.10.21";
   var SRC_UI = "界面按钮";
 
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
@@ -1923,6 +1942,7 @@
     volume: 0.3,
     showTouch: false,
     multi: 3,
+    demoList: false,
     timerPreset: 3,
     timerPresetSec: 180,
     uiScale: 0,
@@ -2164,14 +2184,81 @@
       : (activeGroup ? "正在抽「" + activeGroup + "」" : (miniNow ? "点一下开始" : "准备就绪"));
     if (hintSub) {
       hintSub.innerHTML = empty
-        ? "点右上角「名单」导入 Excel 或手动添加<br>有了名单才能点名"
+        ? "导入一份 Excel，或直接把名字粘进来<br>想先看看效果，就载入示例名单试试"
         : (activeGroup
             ? "本组 " + pool.length + " 人，只在组内抽选<br>点下方按钮开始"
             : "点下方按钮开始抽选<br>「名单」可查看、导入学生");
     }
     if (empty) hint.classList.remove("gone");
+    // 引导只在"空名单 + 大屏"时展开：小窗放不下三个按钮，点一下放大就能看到
+    if (hintBtns) hintBtns.classList.toggle("show", empty && !miniNow);
+    if (hintMore) hintMore.classList.toggle("show", empty && !miniNow);
     setDisabled(empty || pool.length === 0 || rolling);
     miniFit();
+  }
+
+  /* ---------- 示例名单（5.10.21） ----------
+     为什么要有：第一次打开的人手里未必马上就有 Excel，没有名单时
+     抽选按钮是灰的、界面是空的，很多人到这一步就不知道该干什么了。
+     给一份一眼看得出是假的示例（示例01…示例24），点一下就能把整个
+     流程走完；导入真名单时它会被整份替换掉。 */
+
+  function demoName(i) { return "示例" + (i < 10 ? "0" + i : "" + i); }
+
+  function loadDemoList() {
+    var names = [], g1 = [], g2 = [];
+    for (var i = 1; i <= 24; i++) {
+      var n = demoName(i);
+      names.push(n);
+      (i <= 12 ? g1 : g2).push(n);
+    }
+    NAMES = names;
+    GROUPS = [{ name: "示例一组", members: g1 }, { name: "示例二组", members: g2 }];
+    picked = [];
+    activeGroup = "";
+    settings.demoList = true;
+    exitSelect();
+    resetStage();
+    renderAll();
+    renderGroupMgr();
+    persist({ demoList: true });
+    LOG.add("名单", "载入示例名单", "示例01…示例24",
+      "24 人 · 2 个分组（示例一组 / 示例二组）", "已载入，等导入自己的名单替换", SRC_UI);
+    toast("已载入 24 人示例，导入自己的名单即可替换");
+  }
+
+  function clearDemoList() {
+    NAMES = [];
+    GROUPS = [];
+    picked = [];
+    activeGroup = "";
+    settings.demoList = false;
+    exitSelect();
+    resetStage();
+    renderAll();
+    renderGroupMgr();
+    persist({ demoList: false });
+    LOG.add("名单", "清空示例名单", "示例名单", "已清空", "回到空名单", SRC_UI);
+    toast("示例已清空，导入或添加自己的名单");
+  }
+
+  /* 示例是临时数据，真名单一进来就得先撤掉，否则两者会混在一起 */
+  function leaveDemo(action) {
+    if (!settings.demoList) return true;
+    if (!NAMES.length) { settings.demoList = false; return true; }   // 已经空了，直接放行
+    if (!window.confirm("当前是示例名单（示例01…示例24）。\n\n继续" + action +
+          "会先清空示例名单，再执行。要继续吗？")) return false;
+    NAMES = [];
+    GROUPS = [];
+    picked = [];
+    activeGroup = "";
+    settings.demoList = false;
+    return true;
+  }
+
+  function renderDemoBar() {
+    if (!demoBar) return;
+    demoBar.classList.toggle("show", !!settings.demoList && NAMES.length > 0);
   }
 
   /* ---------- 名单渲染 ---------- */
@@ -2255,6 +2342,7 @@
   }
 
   function renderAll() {
+    renderDemoBar();
     renderGroupBars();
     renderList();
     updateStat();
@@ -2837,6 +2925,7 @@
   function closeAdd() { sheetAdd.classList.remove("show"); }
 
   function addStudents(text) {
+    if (!leaveDemo("添加学生")) return;
     var raw = String(text || "").split(/[\s,，、;；\n\r\t]+/);
     var added = 0, g = activeGroup ? groupByName(activeGroup) : null;
 
@@ -3091,6 +3180,18 @@
   btnAddStu.addEventListener("click", openAdd);
   document.getElementById("emptyAdd").addEventListener("click", openAdd);
   document.getElementById("emptyImport").addEventListener("click", doImport);
+
+  /* 5.10.21：空名单时抽选区里的三个引导按钮 + 示例提示条 */
+  if (hintImport) hintImport.addEventListener("click", doImport);
+  if (hintPaste) hintPaste.addEventListener("click", openAdd);
+  if (hintDemo) hintDemo.addEventListener("click", function () {
+    if (NAMES.length && !window.confirm("载入示例会替换当前名单（" + NAMES.length + " 人），继续？")) return;
+    loadDemoList();
+  });
+  if (demoImport) demoImport.addEventListener("click", doImport);
+  if (demoClear) demoClear.addEventListener("click", function () {
+    if (window.confirm("清空示例名单？之后可以导入或添加自己的名单。")) clearDemoList();
+  });
   btnAddGo.addEventListener("click", function () {
     addStudents(addNames.value);
     closeAdd();
@@ -4054,6 +4155,7 @@
    */
   function applyImport(res, groupsOnly) {
     if (groupsOnly) {
+      if (!leaveDemo("导入分组")) return;
       if (!res.groups.length) {
         LOG.add("名单", "导入分组失败", res.sheet || "Excel", "文件里没有可识别的分组列",
           "未做任何改动", SRC_UI);
@@ -4102,6 +4204,7 @@
     }
 
     NAMES = res.names.slice();
+    settings.demoList = false;          // 真名单进来了，示例标记必须撤掉
     GROUPS = res.groups.map(function (g) {
       return {
         name: g.name,
@@ -4875,7 +4978,7 @@
           "已就绪", "系统");
       });
 
-      var ver = (msg && msg.version) || "5.10.18";
+      var ver = (msg && msg.version) || "5.10.21";
       APP_VER = ver;   // 日志里带上产生记录时的版本
       document.getElementById("aboutVer").textContent = "版本 " + ver;
       document.getElementById("aboutVer2").textContent = ver;
@@ -5097,6 +5200,24 @@
         for (var i = 0; i < ps.length; i++) ps[i].style.animation = "none";
       } catch (e) {}
     }, 320);
+  }
+
+  /* #demo：载入示例名单，截图核对用 */
+  if (location.hash === "#demo") {
+    setTimeout(function () {
+      try { loadDemoList(); } catch (e) {}
+    }, 300);
+  }
+
+  /* #help：直接打开使用说明，截图核对用 */
+  if (location.hash === "#help") {
+    setTimeout(function () {
+      try {
+        openHelp();
+        var hw = document.querySelector("#sheetHelp .helpwrap");
+        if (hw) hw.scrollTop = 0;
+      } catch (e) {}
+    }, 300);
   }
 
   /* 自测钩子（发布版也存在，但没人调用，不影响使用） */
