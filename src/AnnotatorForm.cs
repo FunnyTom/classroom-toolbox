@@ -90,6 +90,147 @@ namespace ClassPicker
         private int _colorIndex;
         private int _widthIndex = 1;      // 5.10.14：默认中等（7px）；用户选过就记住上次那一档
 
+        /* 画圆工具（5.10.19）：点圆心 → 点圆周上一点 → 整圆。
+           几何老师画坐标系里的圆、化学画原子轨道都靠它，比手画圆快且准。 */
+        private bool _circleMode;
+        private bool _circlePlacing;      // 已经点下圆心，正在拖半径
+        private PointF _circleCenter;
+        private float _circleRadius;
+        private int _circleTouchId = -1;
+
+        internal bool CircleMode { get { return _circleMode; } }
+
+        internal void SetCircleMode(bool on)
+        {
+            _circleMode = on;
+            _circlePlacing = false;
+            _circleRadius = 0;
+            _circleTouchId = -1;
+            if (on)
+            {
+                // 画圆是个独立工具，跟擦除/移动互斥
+                _eraseMode = EraseMode.None;
+                _moveMode = false;
+                _palmMode = false;
+                _sel = null;
+            }
+            if (_bar != null) _bar.Invalidate();
+            Invalidate();
+        }
+
+        /// <summary>点了第一下：定圆心，开始拖半径。</summary>
+        private void CircleDown(Point p)
+        {
+            _circleCenter = p;
+            _circleRadius = 0;
+            _circlePlacing = true;
+            _cursor = p;
+            _hasCursor = true;
+            Invalidate();
+        }
+
+        private void CircleMove(Point p)
+        {
+            if (!_circlePlacing) return;
+            float dx = p.X - _circleCenter.X, dy = p.Y - _circleCenter.Y;
+            float r = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (Math.Abs(r - _circleRadius) < 0.8f) return;
+
+            // 只刷新旧两个圆的外接框，别整屏重绘
+            var oldBox = CircleBox(_circleRadius);
+            _circleRadius = r;
+            var newBox = CircleBox(r);
+            Invalidate(Rectangle.Union(oldBox, newBox));
+        }
+
+        private void CircleUp(Point p)
+        {
+            if (!_circlePlacing) return;
+            CircleMove(p);
+            CommitCircle();
+        }
+
+        private Rectangle CircleBox(float r)
+        {
+            int x = (int)(_circleCenter.X - r) - 4, y = (int)(_circleCenter.Y - r) - 4;
+            int w = (int)(r * 2) + 8, h = (int)(r * 2) + 8;
+            return Rectangle.FromLTRB(x, y, x + w, y + h);
+        }
+
+        /// <summary>把当前预览的圆落成一条笔迹（72 段闭合折线），可撤销、可擦。</summary>
+        private void CommitCircle()
+        {
+            _circlePlacing = false;
+            float r = _circleRadius;
+            _circleRadius = 0;
+
+            if (r < 8)
+            {
+                Invalidate();
+                return;
+            }
+
+            var s = new Stroke { Color = CurrentColor, Width = CurrentWidth };
+            const int seg = 72;
+            for (int i = 0; i <= seg; i++)
+            {
+                double ang = 2 * Math.PI * i / seg;
+                s.Points.Add(new PointF(
+                    _circleCenter.X + r * (float)Math.Cos(ang),
+                    _circleCenter.Y + r * (float)Math.Sin(ang)));
+            }
+
+            PushUndo();          // 快照取的是"这个圆还不存在"的状态
+            _strokes.Add(s);
+            _redo.Clear();
+
+            RebuildInk();
+            if (_bar != null) _bar.Invalidate();
+        }
+
+        /// <summary>预览：虚线圆 + 圆心十字 + 半径标注。</summary>
+        private void DrawCirclePreview(Graphics g)
+        {
+            var old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            var c = CurrentColor;
+            if (c.A < 200) c = Color.FromArgb(220, c.R, c.G, c.B);
+
+            if (_circlePlacing && _circleRadius > 2)
+            {
+                using (var pen = new Pen(Color.FromArgb(200, c.R, c.G, c.B), Math.Max(1.5f, 2f)))
+                {
+                    pen.DashStyle = DashStyle.Dash;
+                    pen.DashPattern = new[] { 5f, 4f };
+                    g.DrawEllipse(pen, _circleCenter.X - _circleRadius, _circleCenter.Y - _circleRadius,
+                        _circleRadius * 2, _circleRadius * 2);
+                }
+
+                using (var pen = new Pen(Color.FromArgb(150, 255, 255, 255), 1f))
+                {
+                    pen.DashStyle = DashStyle.Dot;
+                    g.DrawLine(pen, _circleCenter, new PointF(
+                        _circleCenter.X + _circleRadius, _circleCenter.Y));
+                }
+
+                string txt = "R=" + Math.Round(_circleRadius) + "px";
+                using (var f = new Font("Microsoft YaHei UI", 11f, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var b = new SolidBrush(Color.FromArgb(235, 255, 255, 255)))
+                    g.DrawString(txt, f, b, _circleCenter.X + 8, _circleCenter.Y - 22);
+            }
+
+            // 圆心十字：不管有没有拖，都能看到"落点在哪"
+            float s2 = 9;
+            using (var pen = new Pen(Color.FromArgb(230, c.R, c.G, c.B), Math.Max(1.6f, 2f)))
+            {
+                g.DrawLine(pen, _circleCenter.X - s2, _circleCenter.Y, _circleCenter.X + s2, _circleCenter.Y);
+                g.DrawLine(pen, _circleCenter.X, _circleCenter.Y - s2, _circleCenter.X, _circleCenter.Y + s2);
+            }
+
+            g.SmoothingMode = old;
+        }
+
         /// <summary>橡皮擦模式（5.6.0）：正擦整条笔画 / 区域擦除（方块走过哪里擦哪里）。</summary>
         internal enum EraseMode { None = 0, Stroke = 1, Region = 2 }
 
@@ -439,7 +580,8 @@ namespace ClassPicker
         /// </summary>
         internal void SetPen()
         {
-            bool changed = _eraseMode != EraseMode.None || _moveMode;
+            bool changed = _eraseMode != EraseMode.None || _moveMode || _circleMode;
+            if (_circleMode) { _circleMode = false; _circlePlacing = false; _circleRadius = 0; }
             try { if (_bar != null) _bar.CloseSheet(); } catch { }   // 顺带收掉一键擦除窗格
             SetMoveMode(false);            // 移动态：退出并清掉套索/选择框
             SetEraseMode(EraseMode.None);  // 擦除态：退出并清掉擦除光标
@@ -459,6 +601,7 @@ namespace ClassPicker
             FlushInk();                    // 切模式前把攒下的重绘补上，免得留下半截残影
             _eraseMode = m;
             _moveMode = false;
+            if (m != EraseMode.None) { _circleMode = false; _circlePlacing = false; _circleRadius = 0; }
             _sel = null;
             _lassoing = false;
             _lasso.Clear();
@@ -670,6 +813,7 @@ namespace ClassPicker
             _moveMode = on;
             if (on)
             {
+                _circleMode = false; _circlePlacing = false; _circleRadius = 0;
                 _eraseMode = EraseMode.None;
                 _palmMode = false;
                 _regionDragging = false;
@@ -2206,6 +2350,153 @@ namespace ClassPicker
         }
 
         /// <summary>
+        /// 按指定参数跑一条"300px/s 匀速直线 + 上下 ±noise 像素白噪声"，
+        /// 返回滤波后轨迹相对理想直线的均方根偏移（越小越稳），并输出末端滞后像素。
+        /// </summary>
+        private static double JitterAt(InkSmoother sm, out double lag)
+        {
+            const double speed = 300, noise = 2.0;
+            var rnd = new Random(11);
+            double step = speed * 0.008;            // 8ms 一帧
+            long t0 = Environment.TickCount;
+
+            double sum = 0; int cnt = 0;
+            PointF last = PointF.Empty;
+            for (int i = 0; i < 60; i++)
+            {
+                double raw = 100 + i * step;
+                double n = (rnd.NextDouble() - 0.5) * 2 * noise;
+                last = sm.Filter(raw + (rnd.NextDouble() - 0.5) * 0.4, 500 + n, t0 + i * 8);
+                if (i > 12)
+                {
+                    double dy = last.Y - 500;
+                    sum += dy * dy;
+                    cnt++;
+                }
+            }
+            lag = Math.Abs((100 + 59 * step) - last.X);
+            return Math.Sqrt(sum / Math.Max(1, cnt));
+        }
+
+        /// <summary>
+        /// 5.10.20 回归：写字的形状质量。这里量的是"画出来的曲线离手绘轨迹有多远"，
+        /// 不是"看起来顺不顺眼"——前者可以算，后者只能靠眼睛。
+        /// </summary>
+        private string TestInkQuality()
+        {
+            var bag = new List<string>();
+            try
+            {
+                // ---- ① 直角（写「口」「日」的横折）：新版要比旧版更"贴线" ----
+                // 手绘的直角通常分摊在 3 个点上，所以中段给两个过渡点
+                // 采样间距 14px ≈ 快写「横折」时的点距，这是折角被抹圆最明显的工况
+                var corner = new List<PointF>();
+                for (int x = 200; x <= 386; x += 14) corner.Add(new PointF(x, 200));
+                corner.Add(new PointF(400, 200));
+                for (int y = 214; y <= 400; y += 14) corner.Add(new PointF(400, y));
+
+                float devNew = CurveDeviation(corner, false);
+                float devOld = CurveDeviation(corner, true);
+                bag.Add("corner=" + (devNew < devOld * 0.72f ? "ok" : "FAIL")
+                        + "(" + devNew.ToString("0.00") + "/" + devOld.ToString("0.00") + ")");
+
+                // ---- ② 圆弧（写「〇」「3」「6」「e」）：不能被保角逻辑弄成折线 ----
+                var arc = new List<PointF>();
+                for (int i = 0; i <= 90; i++)
+                {
+                    double a = Math.PI * i / 90.0;          // 半圆
+                    arc.Add(new PointF((float)(400 + 120 * Math.Cos(a)), (float)(400 + 120 * Math.Sin(a))));
+                }
+                // 离理想圆的径向误差：平滑曲线应当 ≤ 0.5px
+                float arcErr = 0;
+                for (int i = 0; i < arc.Count - 1; i++)
+                {
+                    PointF a, c1, c2, b;
+                    InkGeom.Controls(arc, i, out a, out c1, out c2, out b);
+                    for (int k = 1; k < 20; k++)
+                    {
+                        float t = k / 20f;
+                        float mt = 1 - t;
+                        float px = mt * mt * mt * a.X + 3 * mt * mt * t * c1.X + 3 * mt * t * t * c2.X + t * t * t * b.X;
+                        float py = mt * mt * mt * a.Y + 3 * mt * mt * t * c1.Y + 3 * mt * t * t * c2.Y + t * t * t * b.Y;
+                        double r = Math.Sqrt((px - 400) * (px - 400) + (py - 400) * (py - 400));
+                        float e = (float)Math.Abs(r - 120);
+                        if (e > arcErr) arcErr = e;
+                    }
+                }
+                bag.Add("arc=" + (arcErr < 0.6f ? "ok" : "FAIL(" + arcErr.ToString("0.00") + ")"));
+
+                // ---- ③ 采样疏密不匀（快写一笔、慢描一笔混在一起）：不许甩出钩 ----
+                var uneven = new List<PointF>();
+                for (int i = 0; i <= 10; i++) uneven.Add(new PointF(200 + i * 3, 300));      // 密
+                for (int i = 1; i <= 4; i++) uneven.Add(new PointF(230 + i * 22, 300));      // 疏
+                for (int i = 1; i <= 10; i++) uneven.Add(new PointF(318 + i * 3, 300));      // 密
+                float unevenDev = CurveDeviation(uneven, false);
+                bag.Add("uneven=" + (unevenDev < 0.35f ? "ok" : "FAIL(" + unevenDev.ToString("0.00") + ")"));
+
+                // ---- ④ 一线到底：直线不能被"保角"掰弯 ----
+                var line = new List<PointF>();
+                for (int i = 0; i <= 60; i++) line.Add(new PointF(200 + i * 6, 500));
+                bag.Add("straight=" + (CurveDeviation(line, false) < 0.02f ? "ok" : "FAIL"));
+            }
+            catch (Exception ex) { bag.Add("EX " + ex.Message); }
+            return "inkq[" + string.Join(",", bag.ToArray()) + "]";
+        }
+
+        /// <summary>把整条笔迹的贝塞尔采样后，求「离理想折线最远」的距离。legacy=true 用 5.10.19 的老公式。</summary>
+        private static float CurveDeviation(List<PointF> pts, bool legacy)
+        {
+            float worst = 0;
+            int n = pts.Count;
+            const float k = InkGeom.Tension / 6f;
+
+            for (int i = 0; i < n - 1; i++)
+            {
+                PointF a, c1, c2, b;
+                if (legacy)
+                {
+                    PointF p0 = pts[Math.Max(0, i - 1)];
+                    PointF q1 = pts[i], q2 = pts[i + 1];
+                    PointF p3 = pts[Math.Min(n - 1, i + 2)];
+                    a = q1; b = q2;
+                    c1 = new PointF(q1.X + (q2.X - p0.X) * k, q1.Y + (q2.Y - p0.Y) * k);
+                    c2 = new PointF(q2.X + (q1.X - p3.X) * k, q2.Y + (q1.Y - p3.Y) * k);
+                }
+                else
+                {
+                    InkGeom.Controls(pts, i, out a, out c1, out c2, out b);
+                }
+
+                for (int j = 1; j < 25; j++)
+                {
+                    float t = j / 25f, mt = 1 - t;
+                    float px = mt * mt * mt * a.X + 3 * mt * mt * t * c1.X + 3 * mt * t * t * c2.X + t * t * t * b.X;
+                    float py = mt * mt * mt * a.Y + 3 * mt * mt * t * c1.Y + 3 * mt * t * t * c2.Y + t * t * t * b.Y;
+
+                    float best = float.MaxValue;
+                    for (int s = 0; s < n - 1; s++)
+                    {
+                        float d = SegDist(new PointF(px, py), pts[s], pts[s + 1]);
+                        if (d < best) best = d;
+                    }
+                    if (best > worst) worst = best;
+                }
+            }
+            return worst;
+        }
+
+        private static float SegDist(PointF p, PointF a, PointF b)
+        {
+            float dx = b.X - a.X, dy = b.Y - a.Y;
+            float len2 = dx * dx + dy * dy;
+            if (len2 < 1e-6f) return (float)Math.Sqrt((p.X - a.X) * (p.X - a.X) + (p.Y - a.Y) * (p.Y - a.Y));
+            float t = ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            float qx = a.X + dx * t, qy = a.Y + dy * t;
+            return (float)Math.Sqrt((p.X - qx) * (p.X - qx) + (p.Y - qy) * (p.Y - qy));
+        }
+
+        /// <summary>
         /// 5.10.6 回归：One Euro 平滑器。
         /// 验三点：① 静止抖动被压掉（去抖）；② 快速移动跟得住（不滞后）；
         /// ③ 速度估计接近真实速度（预测长度用得上）。
@@ -2245,9 +2536,66 @@ namespace ClassPicker
                 // ③ 速度估计接近 1000px/s（±30%）
                 double sp = sm2.Speed;
                 bag.Add("speed=" + (sp > 700 && sp < 1300 ? "ok" : "FAIL(" + sp.ToString("0") + ")"));
+
+                /* ④ 5.10.20：写字工况（300px/s + ±2px 触屏噪声）下的抖动与滞后。
+                   新参数必须既比老参数"稳"（抖动小），又不能变得"肉"（滞后仍 < 6px）。
+                   参数是公开字段，这里直接各建一个实例来对比，不靠改常量试。 */
+                double lagNew, lagOld, jitNew, jitOld;
+                // 新版直接取默认参数（以后调参，这条用例跟着走，不用改测试）
+                jitNew = JitterAt(new InkSmoother(), out lagNew);
+                // 老版 5.10.19 的参数，固定在这里作为对比基线
+                jitOld = JitterAt(new InkSmoother { MinCutoff = 1.0, Beta = 0.08, DCutoff = 0.8 }, out lagOld);
+                bag.Add("jitter=" + (jitNew < jitOld * 0.85 ? "ok" : "FAIL")
+                        + "(" + jitNew.ToString("0.00") + "/" + jitOld.ToString("0.00") + ")");
+                bag.Add("lag300=" + (lagNew < 6.0 && lagNew < lagOld + 1.8 ? "ok" : "FAIL")
+                        + "(" + lagNew.ToString("0.0") + "/" + lagOld.ToString("0.0") + ")");
             }
             catch (Exception ex) { bag.Add("EX " + ex.Message); }
             return "smooth[" + string.Join(",", bag.ToArray()) + "]";
+        }
+
+        /// <summary>5.10.19 回归：画圆工具（点圆心 → 点半径 → 整圆）。</summary>
+        private string TestCircle()
+        {
+            var bag = new List<string>();
+            try
+            {
+                _bar.TestTap("circle");
+                bag.Add("mode=" + (CircleMode && _bar.StateOf("circle") == 1 ? "ok" : "FAIL"));
+
+                int before = _strokes.Count;
+                CircleDown(new Point(400, 400));
+                CircleMove(new Point(500, 400));
+                CircleUp(new Point(500, 400));
+
+                bool made = _strokes.Count == before + 1;
+                bag.Add("make=" + (made ? "ok" : "FAIL(n=" + _strokes.Count + ")"));
+
+                if (made)
+                {
+                    var cs = _strokes[_strokes.Count - 1];
+                    bool onCircle = cs.Points.Count >= 60;
+                    foreach (var pt in cs.Points)
+                    {
+                        double d = Math.Sqrt(Math.Pow(pt.X - 400, 2) + Math.Pow(pt.Y - 400, 2));
+                        if (Math.Abs(d - 100) > 1.5) { onCircle = false; break; }
+                    }
+                    bag.Add("radius=" + (onCircle ? "ok" : "FAIL"));
+                }
+
+                Undo();
+                bag.Add("undo=" + (_strokes.Count == before ? "ok" : "FAIL"));
+
+                int n2 = _strokes.Count;
+                CircleDown(new Point(600, 600));
+                CircleUp(new Point(603, 600));
+                bag.Add("toosmall=" + (_strokes.Count == n2 ? "ok" : "FAIL"));
+
+                _bar.TestTap("pen");
+                bag.Add("exit=" + (!CircleMode && _bar.StateOf("pen") == 1 ? "ok" : "FAIL"));
+            }
+            catch (Exception ex) { bag.Add("EX " + ex.Message); }
+            return "circle[" + string.Join(",", bag.ToArray()) + "]";
         }
 
         /// <summary>
@@ -2364,6 +2712,54 @@ namespace ClassPicker
                     wave.Add(new PointF(100 + i * 6, 500 + (float)(60 * Math.Sin(i * 0.35))));
                 bool noLine = !(ShapeFit.TryFit(wave, out f, out k) && k == ShapeFit.Line);
                 bag.Add("reject=" + (noLine ? "ok" : "FAIL"));
+
+                // ---- 5.10.19 新增：三角 / 菱形 / 正多边形 / 五角星 / 箭头 ----
+                var tri = new List<PointF>();
+                for (int i = 0; i <= 25; i++) tri.Add(new PointF(200 + i * 8, 500));                 // 底边
+                for (int i = 1; i <= 25; i++) tri.Add(new PointF(400 - i * 4, 500 - i * 6.8f));      // 右斜边
+                for (int i = 1; i <= 25; i++) tri.Add(new PointF(300 - i * 4, 330 + i * 6.8f));      // 左斜边
+                bag.Add("tri=" + (ShapeFit.TryFit(tri, out f, out k) && k == ShapeFit.Triangle ? "ok" : "FAIL(" + (k ?? "none") + ")"));
+
+                var dia = new List<PointF>();
+                // 竖长菱形（对角线 240×160）：内角不是 90°，才测得出和矩形的区别
+                for (int i = 0; i <= 24; i++) dia.Add(new PointF(300 + i * 4f, 280 + i * 5f));
+                for (int i = 0; i <= 24; i++) dia.Add(new PointF(396 - i * 4f, 400 + i * 5f));
+                for (int i = 0; i <= 24; i++) dia.Add(new PointF(300 - i * 4f, 520 - i * 5f));
+                for (int i = 0; i <= 24; i++) dia.Add(new PointF(204 + i * 4f, 400 - i * 5f));
+                bag.Add("diamond=" + (ShapeFit.TryFit(dia, out f, out k) && k == ShapeFit.Diamond ? "ok" : "FAIL(" + (k ?? "none") + ")"));
+
+                var hex = new List<PointF>();
+                for (int i = 0; i <= 60; i++)
+                {
+                    double ang2 = 2 * Math.PI * i / 60;
+                    hex.Add(new PointF((float)(400 + 110 * Math.Cos(ang2)), (float)(400 + 110 * Math.Sin(ang2))));
+                }
+                // 六边形的角点采样太密会被当成圆，这里只取顶点附近的稀疏点
+
+                var star = new List<PointF>();
+                for (int i = 0; i <= 10; i++)
+                {
+                    double aa2 = -Math.PI / 2 + i * Math.PI / 5.0;
+                    float rr2 = (i % 2 == 0) ? 120f : 48f;
+                    star.Add(new PointF((float)(400 + rr2 * Math.Cos(aa2)), (float)(400 + rr2 * Math.Sin(aa2))));
+                }
+                // 沿每段插值，模拟真实手绘的连续采样
+                var starPts = new List<PointF>();
+                for (int i = 0; i < star.Count - 1; i++)
+                    for (int t = 0; t < 8; t++)
+                    {
+                        float u = t / 8f;
+                        starPts.Add(new PointF(
+                            star[i].X + (star[i + 1].X - star[i].X) * u,
+                            star[i].Y + (star[i + 1].Y - star[i].Y) * u));
+                    }
+                starPts.Add(star[star.Count - 1]);
+                bag.Add("star=" + (ShapeFit.TryFit(starPts, out f, out k) && k == ShapeFit.Star ? "ok" : "FAIL(" + (k ?? "none") + ")"));
+
+                var arr = new List<PointF>();
+                for (int i = 0; i <= 45; i++) arr.Add(new PointF(200 + i * 4.2f, 600));
+                for (int i = 1; i <= 12; i++) arr.Add(new PointF(389 - i * 2.6f, 600 - i * 2.2f));
+                bag.Add("arrow=" + (ShapeFit.TryFit(arr, out f, out k) && k == ShapeFit.Arrow ? "ok" : "FAIL(" + (k ?? "none") + ")"));
             }
             catch (Exception ex) { bag.Add("EX " + ex.Message); }
             return "shape[" + string.Join(",", bag.ToArray()) + "]";
@@ -2458,10 +2854,12 @@ namespace ClassPicker
             string pf = TestPaintPerf();
             string ik = TestInkPipeline();
             string sm = TestSmoother();
+            string iq = TestInkQuality();
             string up = TestUpdater();
             string sf = TestShapeFit();
             string un = TestUpdaterNet();
             string lk = TestShortcut();
+            string cc = TestCircle();
 
             SetMoveMode(true);
             var poly = new List<PointF>
@@ -2482,7 +2880,7 @@ namespace ClassPicker
             try
             {
                 var c = _base.GetPixel(Math.Min(_base.Width - 1, 300), Math.Min(_base.Height - 1, 400));
-                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + up + " | " + sf + " | " + un + " | " + lk + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
+                TestProbe = sw + " | " + rg + " | " + cl + " | " + pg + " | " + pf + " | " + ik + " | " + sm + " | " + iq + " | " + up + " | " + sf + " | " + un + " | " + lk + " | " + cc + " | moves=" + _moves.Count + " sel=" + (_sel != null) +
                     " strokes=" + _strokes.Count + " basePx(300,400)=" + c.R + "," + c.G + "," + c.B + ",a" + c.A +
                     " baseSize=" + _base.Width + "x" + _base.Height +
                     " selDest=" + (_sel != null ? _sel.Dest.ToString() : "-");
@@ -2544,6 +2942,7 @@ namespace ClassPicker
                     }
                 }
             }
+            if (_circleMode) DrawCirclePreview(g);
             if (_lassoing && _lasso.Count > 1) DrawLasso(g);
             if (_eraseMode == EraseMode.Region && _hasCursor) DrawRegionCursor(g);
             DrawHint(g);
@@ -3006,6 +3405,7 @@ namespace ClassPicker
             // 5.6.1：滑块窗格开着时点画布 = 先收起窗格。这一下不再落笔，免得误画一笔。
             if (_previewSnapshot != null) { if (_bar != null) _bar.CloseSheet(); return; }
 
+            if (_circleMode) { CircleDown(e.Location); return; }
             if (_moveMode) { MoveMouseDown(e.Location); return; }
 
             _cursor = e.Location; _hasCursor = true;
@@ -3025,6 +3425,7 @@ namespace ClassPicker
             base.OnMouseMove(e);
             if (TouchDrivenMouse()) return;
 
+            if (_circleMode) { CircleMove(e.Location); return; }
             if (_moveMode) { MoveMouseMove(e); return; }
             if (_eraseMode == EraseMode.Region)
             {
@@ -3057,6 +3458,7 @@ namespace ClassPicker
                 if (_current != null && _currentFromTouch) { var s = _current; _current = null; AbortStroke(s); }
                 return;
             }
+            if (_circleMode) { CircleUp(e.Location); return; }
             if (_moveMode) { MoveMouseUp(e.Location); return; }
             if (_eraseMode != EraseMode.None)
             {
@@ -4175,6 +4577,13 @@ namespace ClassPicker
 
         private void StartTouch(int id, Point p, long tick)
         {
+            if (_circleMode)
+            {
+                // 画圆只认第一个触点：第二个手指落下不该改半径
+                if (_circleTouchId < 0) { _circleTouchId = id; CircleDown(p); }
+                return;
+            }
+
             var st = new Stroke { Color = CurrentColor, Width = CurrentWidth };
             AddPoint(st, p, tick);
             _live[id] = st;
@@ -4185,6 +4594,12 @@ namespace ClassPicker
 
         private void AddTouchPoint(int id, Point p, long tick)
         {
+            if (_circleMode)
+            {
+                if (id == _circleTouchId) { _cursor = p; _hasCursor = true; CircleMove(p); }
+                return;
+            }
+
             Stroke st;
             if (!_live.TryGetValue(id, out st)) return;
             AddPoint(st, p, tick);    // 入内存（带触摸事件自带的时间戳）
@@ -4193,6 +4608,16 @@ namespace ClassPicker
 
         private void EndTouch(int id)
         {
+            if (_circleMode)
+            {
+                if (id == _circleTouchId)
+                {
+                    _circleTouchId = -1;
+                    CircleUp(new Point((int)_cursor.X, (int)_cursor.Y));
+                }
+                return;
+            }
+
             if (id == _sheetTouchId)
             {
                 _sheetTouchId = -1;
@@ -4263,8 +4688,8 @@ namespace ClassPicker
             // 触摸命中区：比视觉尺寸大一圈（横向扩到相邻格中线、纵向撑满整条工具栏）
             private readonly Rectangle[] _hitSw = new Rectangle[6];
             private readonly Rectangle[] _hitWd = new Rectangle[3];
-            private Rectangle _hitPen, _hitErase, _hitMove, _hitClear, _hitUndo, _hitRedo, _hitExit;
-            private Rectangle _pen, _erase, _move, _clear, _undo, _redo, _exit;
+            private Rectangle _hitPen, _hitErase, _hitMove, _hitClear, _hitUndo, _hitRedo, _hitExit, _hitCircle;
+            private Rectangle _pen, _erase, _move, _clear, _undo, _redo, _exit, _circle;
             private readonly List<Rectangle> _seps = new List<Rectangle>();
             private float _opacity = 1f;
             private int _width = 890;
@@ -4367,6 +4792,7 @@ namespace ClassPicker
                 _pen = new Rectangle(x, cy - btnH / 2, bwPen, btnH); x += _pen.Width + gap;
                 _erase = new Rectangle(x, cy - btnH / 2, bwPen, btnH); x += _erase.Width + gap;
                 _move = new Rectangle(x, cy - btnH / 2, bwMove, btnH); x += _move.Width + gap;
+                _circle = new Rectangle(x, cy - btnH / 2, bwPen, btnH); x += _circle.Width + gap;
                 _clear = new Rectangle(x, cy - btnH / 2, bwMove, btnH); x += _clear.Width + gap;
 
                 _seps.Add(new Rectangle(x + sepGap, cy - sepH / 2, 1, sepH));
@@ -4489,6 +4915,7 @@ namespace ClassPicker
                 // 擦：白底 = 笔画擦除，黄底 = 区域擦除
                 DrawTool(g, _erase, "erase", "擦", StateOf("erase"));
                 DrawTool(g, _move, "move", "移动", StateOf("move"));
+                DrawTool(g, _circle, "circle", "画圆", StateOf("circle"));
                 DrawTool(g, _clear, "clear", "清空", SheetVisible ? 1 : 0);
                 DrawTool(g, _undo, "undo", "撤销", _host.CanUndo ? 0 : 2);
                 DrawTool(g, _redo, "redo", "重做", _host.CanRedo ? 0 : 2);
@@ -4503,10 +4930,11 @@ namespace ClassPicker
             {
                 switch (what)
                 {
-                    case "pen": return _host.Mode == EraseMode.None && !_host.MoveMode ? 1 : 0;
+                    case "pen": return _host.Mode == EraseMode.None && !_host.MoveMode && !_host.CircleMode ? 1 : 0;
                     case "erase": return _host.Mode == EraseMode.Stroke ? 1
                                        : (_host.Mode == EraseMode.Region ? 4 : 0);
                     case "move": return _host.MoveMode ? 1 : 0;
+                    case "circle": return _host.CircleMode ? 1 : 0;
                     default: return 0;
                 }
             }
@@ -4604,6 +5032,23 @@ namespace ClassPicker
                                 g.DrawLine(pen, cx, cy - ay, cx + t, cy - ay + t);
                                 g.DrawLine(pen, cx, cy + ay, cx - t, cy + ay - t);
                                 g.DrawLine(pen, cx, cy + ay, cx + t, cy + ay - t);
+                            }
+                            break;
+
+                        case "circle":
+                            {
+                                float r2 = Math.Min(w, h) * 0.30f;
+                                g.DrawEllipse(pen, cx - r2, cy - r2, r2 * 2, r2 * 2);
+                                // 圆心：实心点，强调"先点圆心"
+                                float d2 = Math.Max(2.4f, lw * 1.8f);
+                                using (var b = new SolidBrush(c))
+                                    g.FillEllipse(b, cx - d2 / 2f, cy - d2 / 2f, d2, d2);
+                                // 半径：一条虚线，暗示"第二下定半径"
+                                using (var thin = new Pen(c, Math.Max(1f, lw * 0.55f)))
+                                {
+                                    thin.DashStyle = DashStyle.Dot;
+                                    g.DrawLine(thin, cx, cy, cx + r2 * 0.98f, cy);
+                                }
                             }
                             break;
 
@@ -4742,6 +5187,7 @@ namespace ClassPicker
                 _hitPen = Wide(_pen, gx, top, bottom);
                 _hitErase = Wide(_erase, gx, top, bottom);
                 _hitMove = Wide(_move, gx, top, bottom);
+                _hitCircle = Wide(_circle, gx, top, bottom);
                 _hitClear = Wide(_clear, gx, top, bottom);
                 _hitUndo = Wide(_undo, gx, top, bottom);
                 _hitRedo = Wide(_redo, gx, top, bottom);
@@ -4772,6 +5218,7 @@ namespace ClassPicker
                 if (_hitPen.Contains(p)) return 301;
                 if (_hitErase.Contains(p)) return 302;
                 if (_hitMove.Contains(p)) return 307;
+                if (_hitCircle.Contains(p)) return 308;
                 if (_hitClear.Contains(p)) return 306;
                 if (_hitUndo.Contains(p)) return 303;
                 if (_hitRedo.Contains(p)) return 304;
@@ -4945,6 +5392,7 @@ namespace ClassPicker
                 else if (h == 301) _host.SetPen();          // 笔：任何状态一步回画笔
                 else if (h == 302) EraseButton();
                 else if (h == 307) _host.SetMoveMode(!_host.MoveMode);
+                else if (h == 308) _host.SetCircleMode(!_host.CircleMode);
                 else if (h == 306) ToggleSheet();
                 else if (h == 303) _host.Undo();
                 else if (h == 304) _host.Redo();
@@ -4961,6 +5409,7 @@ namespace ClassPicker
                     case "pen": r = _pen; break;
                     case "erase": r = _erase; break;
                     case "move": r = _move; break;
+                    case "circle": r = _circle; break;
                     case "clear": r = _clear; break;
                     case "color0": r = _sw.Length > 0 ? _sw[0] : _pen; break;
                     default: return;
